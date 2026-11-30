@@ -2,13 +2,215 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Webgames</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b24;
+      --surface-hover: #212634;
+      --border: #2a3042;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1.5rem;
+      line-height: 1.5;
+    }
+
+    header {
+      text-align: center;
+      max-width: 640px;
+      margin-bottom: 3rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      background: var(--surface-hover);
+      border-color: var(--accent);
+      box-shadow: 0 12px 30px -10px var(--accent-glow);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .icon {
+      font-size: 2.25rem;
+      width: 3.5rem;
+      height: 3.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .card h2 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .play-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .card:hover .play-link span {
+      transform: translateX(4px);
+    }
+
+    .play-link span {
+      transition: transform 0.2s ease;
+    }
+
+    footer {
+      margin-top: auto;
+      padding-top: 4rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: var(--text-muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+  </style>
 </head>
 <body>
-  <h1>My Webgames</h1>
-  <ul>
-    <li><a href="./lotti-karotti/">Lotti Karotti </a></li>
-    <li><a href="./kroko-doc/">Kroko Doc </a></li>
-  </ul>
+
+  <header>
+    <h1>My Webgames</h1>
+    <p class="subtitle">Kleine Browser-Games für zwischendurch – direkt im Browser spielbar.</p>
+  </header>
+
+  <main class="grid" id="games-grid"></main>
+
+  <footer>
+    Hosted on <a href="https://github.com/dnosaurier/webgames" target="_blank" rel="noopener">GitHub Pages</a>
+  </footer>
+
+  <script>
+    // Neue Spiele hier einfach als Objekt ergänzen:
+    const GAMES = [
+      {
+        title: "Lotti Karotti",
+        path: "./lotti-karotti/",
+        icon: "🥕",
+        tag: "2–4 Spieler / Online",
+        description: "Wettlauf den Karottenhügel hinauf – aber Vorsicht vor den sich öffnenden Fallgruben!"
+      },
+      {
+        title: "Kroko Doc",
+        path: "./kroko-doc/",
+        icon: "🐊",
+        tag: "1–4 Spieler",
+        description: "Drücke reihum die Zähne herunter, ohne den schmerzenden Zahn zu erwischen."
+      }
+    ];
+
+    const grid = document.getElementById("games-grid");
+
+    GAMES.forEach((game) => {
+      const card = document.createElement("a");
+      card.className = "card";
+      card.href = game.path;
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <div class="icon">${game.icon}</div>
+            <span class="badge">${game.tag}</span>
+          </div>
+          <h2>${game.title}</h2>
+          <p>${game.description}</p>
+        </div>
+        <div class="play-link">Jetzt spielen <span>→</span></div>
+      `;
+      grid.appendChild(card);
+    });
+  </script>
+
 </body>
 </html>
