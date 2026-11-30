@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lotti Karotti – 2.5D Webgame</title>
+  <style>
+    :root {
+      --bg-top: #7dd3fc;
+      --bg-bottom: #bbf7d0;
+      --hill-light: #4ade80;
+      --hill-mid: #22c55e;
+      --hill-dark: #15803d;
+      --carrot: #f97316;
+      --carrot-dark: #c2410c;
+      --card-bg: #fffbeb;
+      --panel-bg: rgba(255, 255, 255, 0.92);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, var(--bg-top) 0%, #e0f2fe 45%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid rgba(34, 197, 94, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      z-index: 20;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ea580c;
+      text-shadow: 0 2px 0 #fed7aa;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 10px 16px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      box-shadow: 0 4px 0 #9a3412;
+    }
+
+    .btn-secondary {
+      background: #f1f5f9;
+      color: #334155;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      box-shadow: 0 4px 0 #166534;
+    }
+
+    /* Setup & Lobby Screen */
+    #setup-screen {
+      max-width: 720px;
+      width: 92%;
+      margin: 28px auto;
+      background: var(--panel-bg);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      border: 3px solid #fff;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: #e2e8f0;
+      padding: 6px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: transparent;
+      color: #475569;
+      box-shadow: none;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: #ea580c;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .player-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      margin-bottom: 10px;
+    }
+
+    .bunny-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      color: #fff;
+      font-weight: bold;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
+    }
+
+    input[type="text"], select {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: #f97316;
+    }
+
+    /* Game Layout */
+    #game-screen {
+      display: none;
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (min-width: 960px) {
+      #game-screen.active {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 959px) {
+      #game-screen.active {
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: min(88vw, 620px);
+      height: min(88vw, 620px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #board-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 18px 25px rgba(20, 83, 45, 0.28));
+      overflow: visible;
+    }
+
+    .side-panel {
+      width: min(92vw, 390px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-box {
+      background: var(--panel-bg);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 2px solid #fff;
+    }
+
+    .turn-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-radius: 14px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .deck-area {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 16px;
+      margin: 10px 0;
+    }
+
+    .playing-card {
+      width: 118px;
+      height: 164px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-weight: 800;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card-back {
+      background: repeating-linear-gradient(
+        45deg,
+        #f97316,
+        #f97316 10px,
+        #fb923c 10px,
+        #fb923c 20px
+      );
+      border: 4px solid #fff;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .card-back:hover {
+      transform: scale(1.05) rotate(-2deg);
+    }
+
+    .card-front {
+      background: var(--card-bg);
+      border: 4px solid #f59e0b;
+      color: #1e293b;
+    }
+
+    .card-icon {
+      font-size: 2.6rem;
+      margin-bottom: 6px;
+    }
+
+    .player-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      margin-bottom: 6px;
+      border: 2px solid transparent;
+    }
+
+    .player-card-row.active-turn {
+      border-color: #f97316;
+      background: #fff7ed;
+    }
+
+    .bunny-tokens {
+      display: flex;
+      gap: 6px;
+    }
+
+    .token-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .token-pill.selectable {
+      animation: pulse 1.1s infinite;
+      border-color: #1e293b;
+      transform: scale(1.08);
+    }
+
+    .token-pill.fallen {
+      opacity: 0.4;
+      text-decoration: line-through;
+      cursor: default;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.6); }
+      50% { box-shadow: 0 0 0 7px rgba(249, 115, 22, 0); }
+    }
+
+    .log-box {
+      max-height: 110px;
+      overflow-y: auto;
+      font-size: 0.86rem;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 24px;
+      padding: 28px;
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .bunny-marker {
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .carrot-top {
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 300px 300px;
+      cursor: pointer;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <header>
+    <div class="logo">🥕 Lotti Karotti <span style="font-size:0.8rem;background:#ffedd5;color:#c2410c;padding:3px 8px;border-radius:8px;">2.5D Edition</span></div>
+    <div class="header-actions">
+      <button class="btn-secondary" id="btn-sound" title="Sound an/aus">🔊 Ton an</button>
+      <button class="btn-secondary" id="btn-rules">📖 Regeln</button>
+      <button class="btn-secondary" id="btn-back-menu" style="display:none;">🏠 Menü</button>
+    </div>
+  </header>
+
+  <!-- SETUP SCREEN -->
+  <main id="setup-screen">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="local">🎮 Lokal &amp; KI-Bots</button>
+      <button class="tab-btn" data-tab="multi">🌐 Tab-Multiplayer (Raum-Code)</button>
+    </div>
+
+    <div id="tab-local">
+      <p style="color:var(--text-muted);margin-bottom:14px;font-size:0.95rem;">
+        Wähle 2 bis 4 Spieler. Jeder Spieler steuert <strong>4 Hasen</strong> den Hügel hinauf bis zur großen Karotte!
+      </p>
+      <div id="local-slots"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:12px;">
+        <button class="btn-secondary" id="btn-add-slot">+ Spieler hinzufügen</button>
+        <button class="btn-green" id="btn-start-local" style="font-size:1.05rem;padding:12px 24px;">🚀 Spiel starten</button>
+      </div>
+    </div>
+
+    <div id="tab-multi" style="display:none;">
+      <div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:10px 14px;border-radius:12px;font-size:0.88rem;margin-bottom:16px;">
+        🟢 <strong>Browser-Netzwerk bereit:</strong> Öffne diese HTML-Datei in mehreren Browser-Tabs oder -Fenstern, um über denselben Raum-Code gemeinsam zu spielen.
+      </div>
+      <div id="multi-join-view">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <label style="font-weight:700;">Dein Spielername:
+            <input type="text" id="multi-name" value="Hase1" maxlength="16" style="width:100%;margin-top:4px;" />
+          </label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+            <button class="btn-primary" id="btn-create-room" style="flex:1;">✨ Neuen Raum erstellen</button>
+          </div>
+          <hr style="border:none;border-top:1px solid #e2e8f0;margin:6px 0;" />
+          <label style="font-weight:700;">Oder Raum-Code eingeben:
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <input type="text" id="multi-code-input" placeholder="z. B. K4R8T" maxlength="5" style="flex:1;text-transform:uppercase;" />
+              <button class="btn-green" id="btn-join-room">Einwählen</button>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div id="multi-lobby-view" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#fff7ed;border:2px dashed #fb923c;padding:12px 16px;border-radius:14px;margin-bottom:14px;">
+          <div>
+            <div style="font-size:0.8rem;color:#9a3412;font-weight:700;">RAUM-CODE</div>
+            <div id="lobby-room-code" style="font-size:1.6rem;font-weight:900;letter-spacing:3px;color:#ea580c;">-----</div>
+          </div>
+          <button class="btn-secondary" id="btn-copy-code">📋 Code kopieren</button>
+        </div>
+        <div id="lobby-players"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:16px;gap:10px;">
+          <button class="btn-secondary" id="btn-leave-room">Verlassen</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-secondary" id="btn-lobby-add-bot">+ KI-Bot</button>
+            <button class="btn-green" id="btn-start-multi">🚀 Spiel starten</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- GAME SCREEN -->
+  <section id="game-screen">
+    <div class="board-wrapper">
+      <svg id="board-svg" viewBox="0 0 600 600">
+        <defs>
+          <radialGradient id="hillGrad" cx="45%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#86efac" />
+            <stop offset="55%" stop-color="#22c55e" />
+            <stop offset="100%" stop-color="#15803d" />
+          </radialGradient>
+          <radialGradient id="topHillGrad" cx="45%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#bbf7d0" />
+            <stop offset="100%" stop-color="#4ade80" />
+          </radialGradient>
+          <radialGradient id="holeGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#090d16" />
+            <stop offset="75%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#334155" />
+          </radialGradient>
+        </defs>
+
+        <!-- Outer Grass Base -->
+        <circle cx="300" cy="308" r="286" fill="#14532d" />
+        <circle cx="300" cy="300" r="284" fill="url(#hillGrad)" stroke="#dcfce7" stroke-width="4" />
+
+        <!-- Decorative Contour Rings -->
+        <circle cx="300" cy="300" r="218" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="8 8" />
+        <circle cx="300" cy="300" r="146" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" />
+        <circle cx="300" cy="300" r="82" fill="url(#topHillGrad)" stroke="#16a34a" stroke-width="3" />
+
+        <!-- Path & Holes Layer -->
+        <g id="path-layer"></g>
+
+        <!-- Bunnies Layer -->
+        <g id="bunnies-layer"></g>
+
+        <!-- Center Rotating Carrot -->
+        <g id="carrot-group" class="carrot-top">
+          <circle cx="300" cy="305" r="46" fill="rgba(0,0,0,0.22)" />
+          <circle cx="300" cy="300" r="44" fill="#f97316" stroke="#fff7ed" stroke-width="4" />
+          <!-- Leaves -->
+          <path d="M300 282 C282 248, 266 258, 292 292 Z" fill="#16a34a" />
+          <path d="M300 282 C300 240, 316 244, 304 292 Z" fill="#22c55e" />
+          <path d="M300 282 C324 252, 336 266, 308 294 Z" fill="#15803d" />
+          <!-- Pointer notch to visualize rotation -->
+          <polygon points="300,256 293,270 307,270" fill="#fef08a" />
+          <text x="300" y="316" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">ZIEL</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="side-panel">
+      <div class="card-box">
+        <div id="turn-banner" class="turn-banner" style="background:#ef4444;">
+          <span id="turn-text">Spieler 1 ist dran</span>
+          <span id="deck-count" style="font-size:0.82rem;background:rgba(0,0,0,0.2);padding:3px 8px;border-radius:8px;">24 Karten</span>
+        </div>
+
+        <div class="deck-area">
+          <div id="draw-pile" class="playing-card card-back" title="Karte ziehen">
+            <div style="font-size:2.2rem;">🃏</div>
+            <div style="margin-top:6px;">Karte ziehen</div>
+          </div>
+
+          <div id="current-card" class="playing-card card-front">
+            <div class="card-icon" id="card-icon">❓</div>
+            <div id="card-label" style="font-size:0.95rem;">Bereit!</div>
+            <div id="card-sub" style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Ziehe eine Karte</div>
+          </div>
+        </div>
+
+        <div id="action-hint" style="text-align:center;font-weight:700;font-size:0.9rem;color:#c2410c;min-height:22px;margin-top:6px;">
+          Klicke auf den Kartenstapel!
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div style="font-weight:800;margin-bottom:8px;font-size:0.95rem;">🐇 Hasen-Übersicht</div>
+        <div id="players-status"></div>
+      </div>
+
+      <div class="card-box">
+        <div style="font-weight:800;margin-bottom:6px;font-size:0.9rem;">📜 Spielverlauf</div>
+        <div id="game-log" class="log-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RULES MODAL -->
+  <div id="rules-modal" class="modal-backdrop">
+    <div class="modal-card" style="text-align:left;">
+      <h2 style="color:#ea580c;margin-bottom:12px;">📖 Spielregeln: Lotti Karotti</h2>
+      <ul style="padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:0.94rem;line-height:1.45;">
+        <li><strong>Ziel:</strong> Bringe als Erster einen deiner 4 Hasen ganz nach oben auf die große Karotte (Feld 27).</li>
+        <li><strong>Karten ziehen:</strong> Bist du am Zug, ziehst du eine Karte vom Stapel:
+          <br>• <strong>1, 2 oder 3 Felder:</strong> Wähle einen deiner aktiven Hasen, der entsprechend viele Felder vorwärts hüpft.
+          <br>• <strong>Karotte drehen:</strong> Die große Karotte dreht sich um einen Klick weiter – dabei öffnen und schließen sich Löcher auf dem Hügel!
+        </li>
+        <li><strong>Besetzte Felder überspringen:</strong> Steht auf einem Feld bereits ein Hase, wird dieses Feld beim Zählen <em>nicht</em> mitgezählt (übersprungen).</li>
+        <li><strong>Plumps!</strong> Öffnet sich ein Loch direkt unter einem Hasen (oder landet ein Hase auf einem offenen Loch), fällt er hinein und scheidet aus.</li>
+      </ul>
+      <button class="btn-primary" id="btn-close-rules" style="width:100%;margin-top:18px;">Alles klar!</button>
+    </div>
+  </div>
+
+  <!-- WINNER MODAL -->
+  <div id="winner-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-size:4rem;margin-bottom:8px;">🏆🥕</div>
+      <h2 id="winner-title" style="font-size:1.6rem;color:#ea580c;margin-bottom:8px;">Gewonnen!</h2>
+      <p id="winner-sub" style="color:var(--text-muted);margin-bottom:20px;">Ein Hase hat die saftige Karotte erreicht!</p>
+      <div style="display:flex;gap:10px;justify-content:center;">
+        <button class="btn-secondary" id="btn-win-menu">Hauptmenü</button>
+        <button class="btn-green" id="btn-win-rematch">Nochmal spielen</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- AUDIO SYNTHESIZER (Web Audio API) ---
+    class SoundFX {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      }
+      play(type) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'hop') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } else if (type === 'click') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(65, now + 0.18);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'fall') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.45);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.46);
+          osc.start(now);
+          osc.stop(now + 0.47);
+        } else if (type === 'card') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(740, now + 0.08);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.12);
+            g.gain.setValueAtTime(0.2, now + idx * 0.12);
+            g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.35);
+            o.start(now + idx * 0.12);
+            o.stop(now + idx * 0.12 + 0.36);
+          });
+        }
+      }
+    }
+    const sfx = new SoundFX();
+
+    // --- BOARD GEOMETRY (26 spiral steps + step 27 goal) ---
+    const TOTAL_STEPS = 27;
+    const PLAYER_COLORS = [
+      { name: 'Rot', hex: '#ef4444', dark: '#991b1b' },
+      { name: 'Blau', hex: '#3b82f6', dark: '#1e40af' },
+      { name: 'Gelb', hex: '#eab308', dark: '#854d0e' },
+      { name: 'Lila', hex: '#a855f7', dark: '#581c87' }
+    ];
+
+    // Hole configuration across 8 carrot rotation states
+    const HOLE_CANDIDATES = [3, 6, 9, 12, 15, 18, 21, 24];
+    const ROTATION_HOLES = [
+      [3, 12, 21],
+      [6, 15, 24],
+      [9, 18],
+      [3, 15, 21],
+      [6, 12, 24],
+      [9, 21],
+      [3, 18, 24],
+      [6, 12, 18]
+    ];
+
+    function getStepCoords(step) {
+      if (step <= 0) return { x: 75, y: 540 };
+      if (step >= TOTAL_STEPS) return { x: 300, y: 300 };
+      const t = (step - 1) / (TOTAL_STEPS - 2);
+      const angle = 0.72 * Math.PI + t * 4.35 * Math.PI;
+      const radius = 252 - t * 184;
+      return {
+        x: 300 + Math.cos(angle) * radius,
+        y: 300 + Math.sin(angle) * radius
+      };
+    }
+
+    // --- GAME STATE ---
+    let localSetup = [
+      { name: 'Spieler 1', isBot: false },
+      { name: 'Bot Lotti', isBot: true }
+    ];
+
+    let state = {
+      mode: 'local', // 'local' | 'multi'
+      roomCode: null,
+      myPlayerId: null,
+      players: [],
+      deck: [],
+      currentTurn: 0,
+      carrotStep: 0,
+      drawnCard: null, // { type: 'move'|'carrot', steps: number, label: string }
+      phase: 'draw', // 'draw' | 'select_bunny' | 'animating' | 'gameover'
+      winnerIndex: null,
+      logs: []
+    };
+
+    // --- TAB-TO-TAB MULTIPLAYER CHANNEL ---
+    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('lotti_karotti_net') : null;
+    let lobbyState = null;
+
+    if (channel) {
+      channel.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === 'LOBBY_QUERY' && lobbyState && lobbyState.isHost && lobbyState.code === msg.code) {
+          channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
+        } else if (msg.type === 'LOBBY_JOIN' && lobbyState && lobbyState.isHost && lobbyState.code === msg.code) {
+          if (lobbyState.players.length < 4 && !lobbyState.players.some(p => p.id === msg.player.id)) {
+            lobbyState.players.push(msg.player);
+            renderLobby();
+            channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
+          }
+        } else if (msg.type === 'LOBBY_SYNC' && lobbyState && lobbyState.code === msg.lobby.code && !lobbyState.isHost) {
+          lobbyState.players = msg.lobby.players;
+          renderLobby();
+        } else if (msg.type === 'GAME_START' && lobbyState && lobbyState.code === msg.code) {
+          state = msg.state;
+          state.mode = 'multi';
+          state.myPlayerId = lobbyState.myId;
+          launchGameUI();
+        } else if (msg.type === 'STATE_UPDATE' && state.mode === 'multi' && state.roomCode === msg.code) {
+          const myId = state.myPlayerId;
+          state = msg.state;
+          state.mode = 'multi';
+          state.myPlayerId = myId;
+          renderAll();
+          if (state.phase === 'gameover' && state.winnerIndex !== null) {
+            showWinnerModal();
+          }
+        }
+      };
+    }
+
+    function broadcastState() {
+      if (state.mode === 'multi' && channel && state.roomCode) {
+        channel.postMessage({ type: 'STATE_UPDATE', code: state.roomCode, state });
+      }
+    }
+
+    // --- SETUP & LOBBY UI ---
+    function renderLocalSlots() {
+      const container = document.getElementById('local-slots');
+      container.innerHTML = '';
+      localSetup.forEach((p, idx) => {
+        const col = PLAYER_COLORS[idx];
+        const row = document.createElement('div');
+        row.className = 'player-slot';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;flex:1;">
+            <div class="bunny-badge" style="background:${col.hex};">🐇</div>
+            <input type="text" value="${p.name}" maxlength="16" data-idx="${idx}" class="slot-name" style="width:150px;" />
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <select data-idx="${idx}" class="slot-type">
+              <option value="human" ${!p.isBot ? 'selected' : ''}>👤 Mensch</option>
+              <option value="bot" ${p.isBot ? 'selected' : ''}>🤖 KI-Bot</option>
+            </select>
+            ${localSetup.length > 2 ? `<button class="btn-secondary slot-del" data-idx="${idx}" style="padding:6px 10px;">✕</button>` : ''}
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      container.querySelectorAll('.slot-name').forEach(inp => {
+        inp.oninput = (e) => { localSetup[e.target.dataset.idx].name = e.target.value || `Spieler ${+e.target.dataset.idx + 1}`; };
+      });
+      container.querySelectorAll('.slot-type').forEach(sel => {
+        sel.onchange = (e) => { localSetup[e.target.dataset.idx].isBot = (e.target.value === 'bot'); };
+      });
+      container.querySelectorAll('.slot-del').forEach(btn => {
+        btn.onclick = (e) => { localSetup.splice(+e.target.dataset.idx, 1); renderLocalSlots(); };
+      });
+
+      document.getElementById('btn-add-slot').disabled = localSetup.length >= 4;
+    }
+
+    document.getElementById('btn-add-slot').onclick = () => {
+      if (localSetup.length < 4) {
+        const idx = localSetup.length + 1;
+        localSetup.push({ name: `Spieler ${idx}`, isBot: true });
+        renderLocalSlots();
+      }
+    };
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('tab-local').style.display = tab === 'local' ? 'block' : 'none';
+        document.getElementById('tab-multi').style.display = tab === 'multi' ? 'block' : 'none';
+      };
+    });
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function renderLobby() {
+      if (!lobbyState) return;
+      document.getElementById('multi-join-view').style.display = 'none';
+      document.getElementById('multi-lobby-view').style.display = 'block';
+      document.getElementById('lobby-room-code').textContent = lobbyState.code;
+
+      const list = document.getElementById('lobby-players');
+      list.innerHTML = '';
+      lobbyState.players.forEach((p, idx) => {
+        const col = PLAYER_COLORS[idx];
+        const div = document.createElement('div');
+        div.className = 'player-slot';
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="bunny-badge" style="background:${col.hex};">🐇</div>
+            <strong>${p.name}</strong>
+          </div>
+          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:700;">
+            ${p.isBot ? '🤖 KI-Bot' : (idx === 0 ? '👑 Host' : '👤 Mitspieler')}
+          </span>
+        `;
+        list.appendChild(div);
+      });
+
+      document.getElementById('btn-lobby-add-bot').style.display = (lobbyState.isHost && lobbyState.players.length < 4) ? 'inline-block' : 'none';
+      document.getElementById('btn-start-multi').style.display = lobbyState.isHost ? 'inline-block' : 'none';
+      document.getElementById('btn-start-multi').disabled = lobbyState.players.length < 2;
+    }
+
+    document.getElementById('btn-create-room').onclick = () => {
+      const name = document.getElementById('multi-name').value.trim() || 'Host';
+      const myId = 'p_' + Math.random().toString(36).slice(2, 9);
+      lobbyState = {
+        code: generateRoomCode(),
+        isHost: true,
+        myId,
+        players: [{ id: myId, name, isBot: false }]
+      };
+      renderLobby();
+    };
+
+    document.getElementById('btn-join-room').onclick = () => {
+      const code = document.getElementById('multi-code-input').value.trim().toUpperCase();
+      if (code.length < 4) return alert('Bitte gültigen 5-stelligen Raum-Code eingeben.');
+      const name = document.getElementById('multi-name').value.trim() || 'Mitspieler';
+      const myId = 'p_' + Math.random().toString(36).slice(2, 9);
+      lobbyState = {
+        code,
+        isHost: false,
+        myId,
+        players: [{ id: myId, name, isBot: false }]
+      };
+      renderLobby();
+      if (channel) {
+        channel.postMessage({ type: 'LOBBY_JOIN', code, player: { id: myId, name, isBot: false } });
+      }
+    };
+
+    document.getElementById('btn-lobby-add-bot').onclick = () => {
+      if (lobbyState && lobbyState.isHost && lobbyState.players.length < 4) {
+        lobbyState.players.push({
+          id: 'bot_' + Math.random().toString(36).slice(2, 7),
+          name: `Bot ${lobbyState.players.length + 1}`,
+          isBot: true
+        });
+        renderLobby();
+        if (channel) channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
+      }
+    };
+
+    document.getElementById('btn-leave-room').onclick = () => {
+      lobbyState = null;
+      document.getElementById('multi-lobby-view').style.display = 'none';
+      document.getElementById('multi-join-view').style.display = 'block';
+    };
+
+    document.getElementById('btn-copy-code').onclick = () => {
+      if (lobbyState) {
+        navigator.clipboard?.writeText(lobbyState.code);
+        document.getElementById('btn-copy-code').textContent = '✅ Kopiert!';
+        setTimeout(() => { document.getElementById('btn-copy-code').textContent = '📋 Code kopieren'; }, 1500);
+      }
+    };
+
+    // --- DECK & GAME LOGIC ---
+    function buildDeck() {
+      const cards = [];
+      for (let i = 0; i < 9; i++) cards.push({ type: 'move', steps: 1, icon: '🐇', label: '1 Feld vor', sub: 'Hüpfe 1 freies Feld' });
+      for (let i = 0; i < 6; i++) cards.push({ type: 'move', steps: 2, icon: '🐇🐇', label: '2 Felder vor', sub: 'Hüpfe 2 freie Felder' });
+      for (let i = 0; i < 3; i++) cards.push({ type: 'move', steps: 3, icon: '⚡🐇', label: '3 Felder vor', sub: 'Hüpfe 3 freie Felder' });
+      for (let i = 0; i < 6; i++) cards.push({ type: 'carrot', steps: 0, icon: '🥕🔄', label: 'Karotte drehen!', sub: 'Klick auf die Karotte!' });
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+      return cards;
+    }
+
+    function initGame(playerConfigs, mode = 'local', roomCode = null, myPlayerId = null) {
+      state = {
+        mode,
+        roomCode,
+        myPlayerId,
+        players: playerConfigs.map((cfg, idx) => ({
+          id: cfg.id || `p_${idx}`,
+          name: cfg.name,
+          isBot: !!cfg.isBot,
+          color: PLAYER_COLORS[idx],
+          bunnies: [
+            { id: 0, pos: 0, fallen: false },
+            { id: 1, pos: 0, fallen: false },
+            { id: 2, pos: 0, fallen: false },
+            { id: 3, pos: 0, fallen: false }
+          ]
+        })),
+        deck: buildDeck(),
+        currentTurn: 0,
+        carrotStep: 0,
+        drawnCard: null,
+        phase: 'draw',
+        winnerIndex: null,
+        logs: ['Das Rennen um die goldene Karotte beginnt!']
+      };
+    }
+
+    function launchGameUI() {
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('game-screen').classList.add('active');
+      document.getElementById('btn-back-menu').style.display = 'inline-block';
+      document.getElementById('winner-modal').classList.remove('open');
+      renderBoardBase();
+      renderAll();
+      checkBotTurn();
+    }
+
+    document.getElementById('btn-start-local').onclick = () => {
+      initGame(localSetup, 'local');
+      launchGameUI();
+    };
+
+    document.getElementById('btn-start-multi').onclick = () => {
+      if (!lobbyState || lobbyState.players.length < 2) return;
+      initGame(lobbyState.players, 'multi', lobbyState.code, lobbyState.myId);
+      if (channel) {
+        channel.postMessage({ type: 'GAME_START', code: lobbyState.code, state });
+      }
+      launchGameUI();
+    };
+
+    function addLog(text) {
+      state.logs.unshift(text);
+      if (state.logs.length > 25) state.logs.pop();
+    }
+
+    function getOpenHoles() {
+      return ROTATION_HOLES[state.carrotStep % ROTATION_HOLES.length];
+    }
+
+    function isOccupied(step) {
+      if (step <= 0 || step >= TOTAL_STEPS) return false;
+      return state.players.some(p => p.bunnies.some(b => !b.fallen && b.pos === step));
+    }
+
+    function computeTargetStep(startPos, stepsToMove) {
+      let pos = startPos;
+      let counted = 0;
+      while (counted < stepsToMove && pos < TOTAL_STEPS) {
+        pos++;
+        if (pos === TOTAL_STEPS || !isOccupied(pos)) {
+          counted++;
+        }
+      }
+      return pos;
+    }
+
+    function canActLocally() {
+      if (state.phase === 'gameover' || state.phase === 'animating') return false;
+      const activePlayer = state.players[state.currentTurn];
+      if (activePlayer.isBot) return false;
+      if (state.mode === 'multi' && activePlayer.id !== state.myPlayerId) return false;
+      return true;
+    }
+
+    function drawCard() {
+      if (state.phase !== 'draw') return;
+      if (state.deck.length === 0) {
+        state.deck = buildDeck();
+        addLog('Kartenstapel wurde neu gemischt!');
+      }
+      const card = state.deck.pop();
+      state.drawnCard = card;
+      sfx.play('card');
+
+      const player = state.players[state.currentTurn];
+      addLog(`${player.name} zieht: ${card.label}`);
+
+      if (card.type === 'carrot') {
+        state.phase = 'animating';
+        renderAll();
+        broadcastState();
+        setTimeout(() => {
+          rotateCarrot();
+        }, 550);
+      } else {
+        const activeBunnies = player.bunnies.filter(b => !b.fallen);
+        if (activeBunnies.length === 0) {
+          addLog(`${player.name} hat keine Hasen mehr übrig!`);
+          nextTurn();
+        } else {
+          state.phase = 'select_bunny';
+          renderAll();
+          broadcastState();
+          checkBotTurn();
+        }
+      }
+    }
+
+    function rotateCarrot() {
+      state.carrotStep = (state.carrotStep + 1) % ROTATION_HOLES.length;
+      sfx.play('click');
+      const openHoles = getOpenHoles();
+
+      // Check if any bunny falls into a newly opened hole
+      let fellNames = [];
+      state.players.forEach(p => {
+        p.bunnies.forEach(b => {
+          if (!b.fallen && openHoles.includes(b.pos)) {
+            b.fallen = true;
+            fellNames.push(`${p.name} (Hase #${b.id + 1})`);
+          }
+        });
+      });
+
+      renderAll();
+      if (fellNames.length > 0) {
+        sfx.play('fall');
+        addLog(`🕳️ Plumps! Hineingefallen: ${fellNames.join(', ')}`);
+      } else {
+        addLog('🥕 Klick! Alle Hasen stehen sicher.');
+      }
+
+      // Check if all players lost all bunnies
+      const anyLeft = state.players.some(p => p.bunnies.some(b => !b.fallen));
+      if (!anyLeft) {
+        addLog('Alle Hasen sind in Löcher gefallen – Neustart des Stapels!');
+        state.players.forEach(p => p.bunnies.forEach(b => { b.fallen = false; b.pos = 0; }));
+      }
+
+      setTimeout(() => {
+        nextTurn();
+      }, 650);
+    }
+
+    function moveBunny(bunnyId) {
+      if (state.phase !== 'select_bunny' || !state.drawnCard || state.drawnCard.type !== 'move') return;
+      const player = state.players[state.currentTurn];
+      const bunny = player.bunnies.find(b => b.id === bunnyId);
+      if (!bunny || bunny.fallen) return;
+
+      state.phase = 'animating';
+      const target = computeTargetStep(bunny.pos, state.drawnCard.steps);
+      bunny.pos = target;
+      sfx.play('hop');
+      renderAll();
+      broadcastState();
+
+      setTimeout(() => {
+        const openHoles = getOpenHoles();
+        if (target === TOTAL_STEPS) {
+          state.phase = 'gameover';
+          state.winnerIndex = state.currentTurn;
+          addLog(`🏆 ${player.name} erreicht die Karotte und gewinnt!`);
+          sfx.play('win');
+          renderAll();
+          broadcastState();
+          showWinnerModal();
+          return;
+        } else if (openHoles.includes(target)) {
+          bunny.fallen = true;
+          sfx.play('fall');
+          addLog(`🕳️ Oh nein! ${player.name}s Hase #${bunny.id + 1} ist auf Feld ${target} ins Loch gefallen!`);
+        } else {
+          addLog(`🐇 ${player.name} hüpft auf Feld ${target}.`);
+        }
+        nextTurn();
+      }, 460);
+    }
+
+    function nextTurn() {
+      // Find next player who still has at least 1 active bunny
+      let attempts = 0;
+      do {
+        state.currentTurn = (state.currentTurn + 1) % state.players.length;
+        attempts++;
+      } while (state.players[state.currentTurn].bunnies.every(b => b.fallen) && attempts <= state.players.length);
+
+      state.drawnCard = null;
+      state.phase = 'draw';
+      renderAll();
+      broadcastState();
+      checkBotTurn();
+    }
+
+    function checkBotTurn() {
+      if (state.phase === 'gameover') return;
+      const activePlayer = state.players[state.currentTurn];
+      if (!activePlayer || !activePlayer.isBot) return;
+      if (state.mode === 'multi' && lobbyState && !lobbyState.isHost) return; // Host runs bots in multiplayer
+
+      if (state.phase === 'draw') {
+        setTimeout(() => {
+          if (state.phase === 'draw' && state.players[state.currentTurn].isBot) drawCard();
+        }, 750);
+      } else if (state.phase === 'select_bunny') {
+        setTimeout(() => {
+          if (state.phase !== 'select_bunny' || !state.players[state.currentTurn].isBot) return;
+          const active = activePlayer.bunnies.filter(b => !b.fallen);
+          const openHoles = getOpenHoles();
+          // Tactical choice: avoid open holes, prioritize reaching goal or advancing furthest safe bunny
+          let best = active[0];
+          let bestScore = -9999;
+          active.forEach(b => {
+            const target = computeTargetStep(b.pos, state.drawnCard.steps);
+            let score = target * 10;
+            if (target === TOTAL_STEPS) score += 1000;
+            if (openHoles.includes(target)) score -= 500;
+            if (HOLE_CANDIDATES.includes(target)) score -= 15;
+            if (score > bestScore) {
+              bestScore = score;
+              best = b;
+            }
+          });
+          if (best) moveBunny(best.id);
+        }, 750);
+      }
+    }
+
+    // --- RENDERING ---
+    function renderBoardBase() {
+      const pathLayer = document.getElementById('path-layer');
+      pathLayer.innerHTML = '';
+
+      // Draw spiral connector line
+      let points = [];
+      for (let s = 1; s <= TOTAL_STEPS; s++) {
+        const c = getStepCoords(s);
+        points.push(`${c.x},${c.y}`);
+      }
+      const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      poly.setAttribute('points', points.join(' '));
+      poly.setAttribute('fill', 'none');
+      poly.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+      poly.setAttribute('stroke-width', '14');
+      poly.setAttribute('stroke-linecap', 'round');
+      poly.setAttribute('stroke-linejoin', 'round');
+      pathLayer.appendChild(poly);
+
+      // Draw each step 1..26
+      for (let s = 1; s < TOTAL_STEPS; s++) {
+        const { x, y } = getStepCoords(s);
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('id', `step-node-${s}`);
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+        circle.setAttribute('r', '18');
+        circle.setAttribute('fill', '#fef9c3');
+        circle.setAttribute('stroke', '#ca8a04');
+        circle.setAttribute('stroke-width', '2.5');
+        circle.setAttribute('class', 'step-circle');
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', x);
+        label.setAttribute('y', y + 4);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('font-size', '11');
+        label.setAttribute('font-weight', '800');
+        label.setAttribute('fill', '#854d0e');
+        label.textContent = s;
+
+        g.appendChild(circle);
+        g.appendChild(label);
+        pathLayer.appendChild(g);
+      }
+    }
+
+    function renderAll() {
+      const openHoles = getOpenHoles();
+
+      // Update holes on board
+      for (let s = 1; s < TOTAL_STEPS; s++) {
+        const node = document.getElementById(`step-node-${s}`);
+        if (!node) continue;
+        const circle = node.querySelector('.step-circle');
+        const text = node.querySelector('text');
+        if (openHoles.includes(s)) {
+          circle.setAttribute('fill', 'url(#holeGrad)');
+          circle.setAttribute('stroke', '#0f172a');
+          text.setAttribute('fill', '#64748b');
+        } else {
+          circle.setAttribute('fill', '#fef9c3');
+          circle.setAttribute('stroke', '#ca8a04');
+          text.setAttribute('fill', '#854d0e');
+        }
+      }
+
+      // Rotate carrot visual
+      const carrot = document.getElementById('carrot-group');
+      carrot.style.transform = `rotate(${state.carrotStep * 45}deg)`;
+
+      // Render bunnies on board
+      const bunniesLayer = document.getElementById('bunnies-layer');
+      bunniesLayer.innerHTML = '';
+      const selectableTurn = (state.phase === 'select_bunny' && canActLocally());
+
+      state.players.forEach((p, pIdx) => {
+        p.bunnies.forEach((b, bIdx) => {
+          if (b.fallen) return;
+          let cx, cy;
+          if (b.pos === 0) {
+            // Start meadow arrangement
+            cx = 36 + pIdx * 42 + (bIdx % 2) * 14;
+            cy = 532 + Math.floor(bIdx / 2) * 24;
+          } else {
+            const c = getStepCoords(b.pos);
+            cx = c.x;
+            cy = c.y - 6;
+          }
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('class', 'bunny-marker');
+          g.setAttribute('transform', `translate(${cx}, ${cy})`);
+
+          const isMineToMove = selectableTurn && pIdx === state.currentTurn;
+          if (isMineToMove) {
+            const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            ring.setAttribute('r', '20');
+            ring.setAttribute('fill', 'none');
+            ring.setAttribute('stroke', '#fff');
+            ring.setAttribute('stroke-width', '3');
+            ring.setAttribute('stroke-dasharray', '4 3');
+            g.appendChild(ring);
+            g.onclick = () => moveBunny(b.id);
+          }
+
+          // Bunny ears
+          const earL = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+          earL.setAttribute('cx', '-5'); earL.setAttribute('cy', '-16');
+          earL.setAttribute('rx', '3.5'); earL.setAttribute('ry', '9');
+          earL.setAttribute('fill', p.color.hex);
+          earL.setAttribute('stroke', '#fff'); earL.setAttribute('stroke-width', '1.5');
+
+          const earR = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+          earR.setAttribute('cx', '5'); earR.setAttribute('cy', '-16');
+          earR.setAttribute('rx', '3.5'); earR.setAttribute('ry', '9');
+          earR.setAttribute('fill', p.color.hex);
+          earR.setAttribute('stroke', '#fff'); earR.setAttribute('stroke-width', '1.5');
+
+          // Bunny head
+          const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          head.setAttribute('r', '12');
+          head.setAttribute('fill', p.color.hex);
+          head.setAttribute('stroke', '#fff');
+          head.setAttribute('stroke-width', '2');
+
+          const num = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          num.setAttribute('y', '4');
+          num.setAttribute('text-anchor', 'middle');
+          num.setAttribute('font-size', '11');
+          num.setAttribute('font-weight', '900');
+          num.setAttribute('fill', '#fff');
+          num.textContent = b.id + 1;
+
+          g.appendChild(earL);
+          g.appendChild(earR);
+          g.appendChild(head);
+          g.appendChild(num);
+          bunniesLayer.appendChild(g);
+        });
+      });
+
+      // Turn banner & card UI
+      const activePlayer = state.players[state.currentTurn];
+      const banner = document.getElementById('turn-banner');
+      banner.style.background = activePlayer.color.hex;
+      document.getElementById('turn-text').textContent = `${activePlayer.name} ist dran`;
+      document.getElementById('deck-count').textContent = `${state.deck.length} Karten`;
+
+      const iconEl = document.getElementById('card-icon');
+      const labelEl = document.getElementById('card-label');
+      const subEl = document.getElementById('card-sub');
+      if (state.drawnCard) {
+        iconEl.textContent = state.drawnCard.icon;
+        labelEl.textContent = state.drawnCard.label;
+        subEl.textContent = state.drawnCard.sub;
+      } else {
+        iconEl.textContent = '❓';
+        labelEl.textContent = 'Bereit!';
+        subEl.textContent = 'Ziehe eine Karte';
+      }
+
+      const hintEl = document.getElementById('action-hint');
+      if (state.phase === 'gameover') {
+        hintEl.textContent = 'Spiel beendet!';
+      } else if (!canActLocally()) {
+        hintEl.textContent = activePlayer.isBot ? `🤖 ${activePlayer.name} überlegt...` : `⏳ Warte auf ${activePlayer.name}...`;
+      } else if (state.phase === 'draw') {
+        hintEl.textContent = '👉 Klicke auf den orangenen Kartenstapel!';
+      } else if (state.phase === 'select_bunny') {
+        hintEl.textContent = '🐇 Klicke auf einen deiner Hasen zum Hüpfen!';
+      }
+
+      // Players status list
+      const statusBox = document.getElementById('players-status');
+      statusBox.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'player-card-row' + (idx === state.currentTurn ? ' active-turn' : '');
+        const tokensHtml = p.bunnies.map(b => {
+          const canPick = (idx === state.currentTurn && selectableTurn && !b.fallen);
+          const posLabel = b.fallen ? '🕳️' : (b.pos === 0 ? 'Start' : `F.${b.pos}`);
+          return `<span class="token-pill ${b.fallen ? 'fallen' : ''} ${canPick ? 'selectable' : ''}"
+                        data-bunny="${b.id}" data-player="${idx}"
+                        style="background:${p.color.hex};color:#fff;">#${b.id + 1} (${posLabel})</span>`;
+        }).join('');
+        row.innerHTML = `
+          <div style="font-weight:700;font-size:0.9rem;">${p.name}</div>
+          <div class="bunny-tokens">${tokensHtml}</div>
+        `;
+        statusBox.appendChild(row);
+      });
+
+      statusBox.querySelectorAll('.token-pill.selectable').forEach(el => {
+        el.onclick = () => moveBunny(+el.dataset.bunny);
+      });
+
+      // Logs
+      const logBox = document.getElementById('game-log');
+      logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
+    }
+
+    document.getElementById('draw-pile').onclick = () => {
+      if (canActLocally() && state.phase === 'draw') {
+        drawCard();
+      }
+    };
+
+    // --- CONFETTI & MODALS ---
+    function showWinnerModal() {
+      const winner = state.players[state.winnerIndex];
+      document.getElementById('winner-title').textContent = `${winner.name} hat gewonnen!`;
+      document.getElementById('winner-sub').textContent = `Herzlichen Glückwunsch! ${winner.name} hat zuerst die große Karotte erklommen.`;
+      document.getElementById('winner-modal').classList.add('open');
+      launchConfetti();
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = Array.from({ length: 120 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        r: Math.random() * 7 + 4,
+        c: ['#f97316', '#22c55e', '#3b82f6', '#eab308', '#ec4899'][Math.floor(Math.random() * 5)],
+        vy: Math.random() * 3 + 2,
+        vx: Math.random() * 2 - 1
+      }));
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy;
+          p.x += p.vx;
+          ctx.fillStyle = p.c;
+          ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
+        });
+        if (++frames < 180) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    document.getElementById('btn-sound').onclick = () => {
+      sfx.enabled = !sfx.enabled;
+      document.getElementById('btn-sound').textContent = sfx.enabled ? '🔊 Ton an' : '🔇 Ton aus';
+    };
+
+    document.getElementById('btn-rules').onclick = () => document.getElementById('rules-modal').classList.add('open');
+    document.getElementById('btn-close-rules').onclick = () => document.getElementById('rules-modal').classList.remove('open');
+
+    function backToMenu() {
+      document.getElementById('game-screen').classList.remove('active');
+      document.getElementById('setup-screen').style.display = 'block';
+      document.getElementById('btn-back-menu').style.display = 'none';
+      document.getElementById('winner-modal').classList.remove('open');
+    }
+
+    document.getElementById('btn-back-menu').onclick = backToMenu;
+    document.getElementById('btn-win-menu').onclick = backToMenu;
+    document.getElementById('btn-win-rematch').onclick = () => {
+      const cfgs = state.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot }));
+      initGame(cfgs, state.mode, state.roomCode, state.myPlayerId);
+      broadcastState();
+      launchGameUI();
+    };
+
+    renderLocalSlots();
+  </script>
+</body>
+</html>
