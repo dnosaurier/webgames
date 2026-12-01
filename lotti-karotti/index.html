@@ -106,6 +106,15 @@
       box-shadow: 0 4px 0 #166534;
     }
 
+    .btn-warn {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      box-shadow: 0 2px 0 #fcd34d;
+      font-size: 0.82rem;
+      padding: 7px 12px;
+    }
+
     #setup-screen {
       max-width: 720px;
       width: 92%;
@@ -321,6 +330,8 @@
     .bunny-tokens {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .token-pill {
@@ -449,7 +460,7 @@
             <button class="btn-primary" id="btn-create-room" style="flex:1;">✨ Neuen Online-Raum erstellen</button>
           </div>
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:6px 0;" />
-          <label style="font-weight:700;">Oder Raum-Code eingeben:
+          <label style="font-weight:700;">Oder Raum-Code eingeben (auch zum Wiedereinstieg):
             <div style="display:flex;gap:8px;margin-top:4px;">
               <input type="text" id="multi-code-input" placeholder="z. B. K4R8T" maxlength="5" style="flex:1;text-transform:uppercase;" />
               <button class="btn-green" id="btn-join-room">Einwählen</button>
@@ -550,6 +561,11 @@
         <div id="action-hint" style="text-align:center;font-weight:700;font-size:0.9rem;color:#c2410c;min-height:22px;margin-top:6px;">
           Klicke auf den Kartenstapel!
         </div>
+
+        <div id="recovery-bar" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;justify-content:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn-warn" id="btn-skip-turn">⏭️ Zug überspringen</button>
+          <button class="btn-warn" id="btn-bot-takeover">🤖 Bot übernimmt Spieler</button>
+        </div>
       </div>
 
       <div class="card-box">
@@ -620,8 +636,16 @@
     let auth = null;
     let firebaseUid = null;
     let roomUnsubscribe = null;
+    let heartbeatTimer = null;
+    let presenceMap = {}; // uid -> timestamp
 
     const statusBox = document.getElementById('cloud-status-box');
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialRoomParam = urlParams.get('room')?.toUpperCase() || null;
+
+    // Persist preferred player name across reloads
+    const savedName = localStorage.getItem('lotti_player_name');
+    if (savedName) document.getElementById('multi-name').value = savedName;
 
     async function initCloud() {
       try {
@@ -629,13 +653,18 @@
         auth = getAuth(app);
         db = initializeFirestore(app, { experimentalForceLongPolling: true });
 
-        onAuthStateChanged(auth, (user) => {
+        onAuthStateChanged(auth, async (user) => {
           if (user) {
             firebaseUid = user.uid;
             statusBox.style.background = "#f0fdf4";
             statusBox.style.borderColor = "#bbf7d0";
             statusBox.style.color = "#166534";
-            statusBox.innerHTML = "🟢 <strong>Online-Cloud verbunden:</strong> Erstelle einen Raum und schicke deinen Mitspielern den Einladungslink oder Code!";
+            statusBox.innerHTML = "🟢 <strong>Online-Cloud verbunden:</strong> Erstelle einen Raum oder klinke dich per Code wieder ein!";
+
+            // Automatic seamless reconnect if ?room=XXXXX is in URL
+            if (initialRoomParam && !roomUnsubscribe) {
+              await attemptAutoReconnect(initialRoomParam);
+            }
           }
         });
         await signInAnonymously(auth);
@@ -643,7 +672,25 @@
         statusBox.style.background = "#fee2e2";
         statusBox.style.borderColor = "#fca5a5";
         statusBox.style.color = "#991b1b";
-        statusBox.innerHTML = `❌ <strong>Verbindungsfehler:</strong> ${err.message} (Prüfe, ob <code>dnosaurier.github.io</code> in Firebase unter Authorized Domains eingetragen ist.)`;
+        statusBox.innerHTML = `❌ <strong>Verbindungsfehler:</strong> ${err.message}`;
+      }
+    }
+
+    async function attemptAutoReconnect(code) {
+      try {
+        const ref = doc(db, "lotti_rooms", code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) return;
+        const data = snap.data();
+
+        const isKnownInLobby = (data.players || []).some(p => p.id === firebaseUid);
+        const isKnownInGame = data.gameState && (data.gameState.players || []).some(p => p.id === firebaseUid);
+
+        if (isKnownInLobby || isKnownInGame) {
+          listenToRoom(code);
+        }
+      } catch (e) {
+        console.warn("Auto-Reconnect übersprungen:", e);
       }
     }
 
@@ -764,6 +811,7 @@
     let state = {
       mode: 'local',
       roomCode: null,
+      hostId: null,
       myPlayerId: null,
       players: [],
       deck: [],
@@ -771,19 +819,54 @@
       carrotStep: 0,
       drawnCard: null,
       phase: 'draw',
+      phaseUpdatedAt: Date.now(),
       winnerIndex: null,
       logs: []
     };
 
     let lobbyState = null;
 
+    function isPlayerOnline(player) {
+      if (player.isBot) return true;
+      if (player.id === firebaseUid) return true;
+      const last = presenceMap[player.id];
+      if (!last) return true; // Grace period right after join
+      return (Date.now() - last) < 16000;
+    }
+
+    function startHeartbeat(code) {
+      stopHeartbeat();
+      const sendPing = async () => {
+        if (!db || !firebaseUid || !code) return;
+        try {
+          await updateDoc(doc(db, "lotti_rooms", code), {
+            [`presence.${firebaseUid}`]: Date.now()
+          });
+        } catch (e) {
+          // Ignore transient network hiccups; next ping recovers automatically
+        }
+      };
+      sendPing();
+      heartbeatTimer = setInterval(sendPing, 5000);
+    }
+
+    function stopHeartbeat() {
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+    }
+
     // --- FIRESTORE REALTIME SYNC ---
     function listenToRoom(code) {
       if (roomUnsubscribe) roomUnsubscribe();
+      startHeartbeat(code);
+
       const ref = doc(db, "lotti_rooms", code);
-      roomUnsubscribe = onSnapshot(ref, (snap) => {
+      roomUnsubscribe = onSnapshot(ref, async (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
+        presenceMap = data.presence || {};
 
         if (data.status === 'lobby') {
           lobbyState = {
@@ -799,7 +882,26 @@
           state = data.gameState;
           state.mode = 'multi';
           state.roomCode = code;
+          state.hostId = data.hostId;
           state.myPlayerId = firebaseUid;
+
+          // If a player returned after bot-takeover, restore human control for their own slot
+          const mySlot = state.players.find(p => p.id === firebaseUid);
+          if (mySlot && mySlot.wasHuman && mySlot.isBot) {
+            mySlot.isBot = false;
+            addLog(`🔄 ${mySlot.name} ist wieder zurück im Spiel!`);
+            await syncGameStateToCloud();
+          }
+
+          // Self-heal stuck 'animating' state if a client disconnected mid-animation (> 4s)
+          if (state.phase === 'animating' && state.phaseUpdatedAt && (Date.now() - state.phaseUpdatedAt) > 4000) {
+            state.phase = 'draw';
+            state.drawnCard = null;
+            state.phaseUpdatedAt = Date.now();
+            if (state.hostId === firebaseUid) {
+              await syncGameStateToCloud();
+            }
+          }
 
           if (wasInLobby) {
             launchGameUI();
@@ -812,16 +914,23 @@
             }
           }
         }
+      }, (err) => {
+        console.warn("Firestore listener reconnecting:", err);
       });
     }
 
     async function syncGameStateToCloud() {
       if (state.mode !== 'multi' || !db || !state.roomCode) return;
-      const ref = doc(db, "lotti_rooms", state.roomCode);
-      await updateDoc(ref, {
-        status: 'playing',
-        gameState: JSON.parse(JSON.stringify(state))
-      });
+      state.phaseUpdatedAt = Date.now();
+      try {
+        const ref = doc(db, "lotti_rooms", state.roomCode);
+        await updateDoc(ref, {
+          status: 'playing',
+          gameState: JSON.parse(JSON.stringify(state))
+        });
+      } catch (err) {
+        console.warn("Sync-Fehler (wird beim nächsten Zug erneut versucht):", err);
+      }
     }
 
     // --- SETUP & LOBBY UI ---
@@ -879,11 +988,9 @@
       btn.onclick = () => switchTab(btn.dataset.tab);
     });
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const roomParam = urlParams.get('room');
-    if (roomParam) {
+    if (initialRoomParam) {
       switchTab('multi');
-      document.getElementById('multi-code-input').value = roomParam.toUpperCase();
+      document.getElementById('multi-code-input').value = initialRoomParam;
     }
 
     function generateRoomCode() {
@@ -903,18 +1010,30 @@
       list.innerHTML = '';
       lobbyState.players.forEach((p, idx) => {
         const col = PLAYER_COLORS[idx] || PLAYER_COLORS[0];
+        const online = isPlayerOnline(p);
         const div = document.createElement('div');
         div.className = 'player-slot';
         div.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;">
             <div class="bunny-badge" style="background:${col.hex};">🐇</div>
             <strong>${p.name} ${p.id === firebaseUid ? '(Du)' : ''}</strong>
+            ${!p.isBot && !online ? '<span style="font-size:0.75rem;background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:6px;">🔴 offline</span>' : ''}
           </div>
-          <span style="font-size:0.85rem;color:var(--text-muted);font-weight:700;">
-            ${p.isBot ? '🤖 KI-Bot' : (p.id === lobbyState.hostId ? '👑 Host' : '👤 Mitspieler')}
-          </span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.85rem;color:var(--text-muted);font-weight:700;">
+              ${p.isBot ? '🤖 KI-Bot' : (p.id === lobbyState.hostId ? '👑 Host' : '👤 Mitspieler')}
+            </span>
+            ${(lobbyState.isHost && p.id !== firebaseUid) ? `<button class="btn-secondary lobby-kick" data-pid="${p.id}" style="padding:4px 8px;font-size:0.8rem;" title="Entfernen">✕</button>` : ''}
+          </div>
         `;
         list.appendChild(div);
+      });
+
+      list.querySelectorAll('.lobby-kick').forEach(btn => {
+        btn.onclick = async () => {
+          const updated = lobbyState.players.filter(pl => pl.id !== btn.dataset.pid);
+          await updateDoc(doc(db, "lotti_rooms", lobbyState.code), { players: updated });
+        };
       });
 
       document.getElementById('host-controls').style.display = lobbyState.isHost ? 'flex' : 'none';
@@ -926,11 +1045,13 @@
     document.getElementById('btn-create-room').onclick = async () => {
       if (!db || !firebaseUid) return alert('Bitte warte kurz, bis die Online-Cloud verbunden ist.');
       const name = document.getElementById('multi-name').value.trim() || 'Host';
+      localStorage.setItem('lotti_player_name', name);
       const code = generateRoomCode();
       const initialLobby = {
         code,
         hostId: firebaseUid,
         status: 'lobby',
+        presence: { [firebaseUid]: Date.now() },
         players: [{ id: firebaseUid, name, isBot: false }],
         gameState: null
       };
@@ -944,13 +1065,32 @@
       const code = document.getElementById('multi-code-input').value.trim().toUpperCase();
       if (code.length < 4) return alert('Bitte gültigen 5-stelligen Raum-Code eingeben.');
       const name = document.getElementById('multi-name').value.trim() || 'Mitspieler';
+      localStorage.setItem('lotti_player_name', name);
 
       const ref = doc(db, "lotti_rooms", code);
       const snap = await getDoc(ref);
       if (!snap.exists()) return alert('Dieser Raum-Code wurde nicht gefunden.');
 
       const data = snap.data();
-      if (data.status !== 'lobby') return alert('Dieses Spiel läuft bereits.');
+
+      // Rejoin an already running match if we are part of it (or match by name if UID changed)
+      if (data.status === 'playing' && data.gameState) {
+        const gs = data.gameState;
+        const byUid = gs.players.find(p => p.id === firebaseUid);
+        const byName = !byUid ? gs.players.find(p => !p.isBot && p.name.toLowerCase() === name.toLowerCase()) : null;
+
+        if (byUid || byName) {
+          if (byName) {
+            byName.id = firebaseUid;
+            await updateDoc(ref, { gameState: gs });
+          }
+          window.history.replaceState(null, "", `?room=${code}`);
+          listenToRoom(code);
+          return;
+        }
+        return alert('Dieses Spiel läuft bereits und dein Name/Account gehört nicht zu dieser Runde.');
+      }
+
       if (data.players.length >= 4 && !data.players.some(p => p.id === firebaseUid)) {
         return alert('Der Raum ist bereits voll (max. 4 Spieler).');
       }
@@ -974,6 +1114,8 @@
 
     document.getElementById('btn-leave-room').onclick = () => {
       if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = null;
+      stopHeartbeat();
       lobbyState = null;
       window.history.replaceState(null, "", window.location.pathname);
       document.getElementById('multi-lobby-view').style.display = 'none';
@@ -1011,15 +1153,17 @@
       return cards;
     }
 
-    function initGame(playerConfigs, mode = 'local', roomCode = null, myPlayerId = null) {
+    function initGame(playerConfigs, mode = 'local', roomCode = null, myPlayerId = null, hostId = null) {
       state = {
         mode,
         roomCode,
+        hostId: hostId || myPlayerId,
         myPlayerId,
         players: playerConfigs.map((cfg, idx) => ({
           id: cfg.id || `p_${idx}`,
           name: cfg.name,
           isBot: !!cfg.isBot,
+          wasHuman: !cfg.isBot,
           color: PLAYER_COLORS[idx],
           bunnies: [
             { id: 0, pos: 0, fallen: false },
@@ -1033,6 +1177,7 @@
         carrotStep: 0,
         drawnCard: null,
         phase: 'draw',
+        phaseUpdatedAt: Date.now(),
         winnerIndex: null,
         logs: ['Das Rennen um die goldene Karotte beginnt!']
       };
@@ -1055,7 +1200,7 @@
 
     document.getElementById('btn-start-multi').onclick = async () => {
       if (!lobbyState || !lobbyState.isHost || lobbyState.players.length < 2) return;
-      initGame(lobbyState.players, 'multi', lobbyState.code, firebaseUid);
+      initGame(lobbyState.players, 'multi', lobbyState.code, firebaseUid, lobbyState.hostId);
       await syncGameStateToCloud();
       launchGameUI();
     };
@@ -1211,11 +1356,34 @@
       checkBotTurn();
     }
 
+    // Recovery buttons if an online player disconnects mid-game
+    document.getElementById('btn-skip-turn').onclick = async () => {
+      const skipped = state.players[state.currentTurn];
+      addLog(`⏭️ Zug von ${skipped.name} wurde übersprungen.`);
+      await nextTurn();
+    };
+
+    document.getElementById('btn-bot-takeover').onclick = async () => {
+      const disconnected = state.players[state.currentTurn];
+      disconnected.isBot = true;
+      addLog(`🤖 KI-Bot übernimmt vorübergehend für ${disconnected.name}.`);
+      await syncGameStateToCloud();
+      renderAll();
+      checkBotTurn();
+    };
+
     function checkBotTurn() {
       if (state.phase === 'gameover') return;
       const activePlayer = state.players[state.currentTurn];
       if (!activePlayer || !activePlayer.isBot) return;
-      if (state.mode === 'multi' && lobbyState && !lobbyState.isHost) return;
+
+      // In multiplayer, host executes bot turns (or fallback to any online player if host is offline)
+      if (state.mode === 'multi') {
+        const hostPlayer = state.players.find(p => p.id === state.hostId);
+        const hostOnline = hostPlayer ? isPlayerOnline(hostPlayer) : false;
+        const amHost = state.hostId === firebaseUid;
+        if (!amHost && hostOnline) return;
+      }
 
       if (state.phase === 'draw') {
         setTimeout(() => {
@@ -1401,14 +1569,30 @@
       }
 
       const hintEl = document.getElementById('action-hint');
+      const recoveryBar = document.getElementById('recovery-bar');
+      const activeOffline = state.mode === 'multi' && !activePlayer.isBot && !isPlayerOnline(activePlayer);
+
       if (state.phase === 'gameover') {
         hintEl.textContent = 'Spiel beendet!';
+        recoveryBar.style.display = 'none';
       } else if (!canActLocally()) {
-        hintEl.textContent = activePlayer.isBot ? `🤖 ${activePlayer.name} überlegt...` : `⏳ Warte auf ${activePlayer.name}...`;
+        if (activePlayer.isBot) {
+          hintEl.textContent = `🤖 ${activePlayer.name} überlegt...`;
+          recoveryBar.style.display = 'none';
+        } else if (activeOffline) {
+          hintEl.textContent = `⚠️ ${activePlayer.name} scheint offline zu sein.`;
+          recoveryBar.style.display = 'flex';
+        } else {
+          hintEl.textContent = `⏳ Warte auf ${activePlayer.name}...`;
+          // Show recovery controls in online mode so a stuck session can always continue
+          recoveryBar.style.display = state.mode === 'multi' ? 'flex' : 'none';
+        }
       } else if (state.phase === 'draw') {
         hintEl.textContent = '👉 Klicke auf den orangenen Kartenstapel!';
+        recoveryBar.style.display = 'none';
       } else if (state.phase === 'select_bunny') {
         hintEl.textContent = '🐇 Klicke auf einen deiner Hasen zum Hüpfen!';
+        recoveryBar.style.display = 'none';
       }
 
       const statusBox = document.getElementById('players-status');
@@ -1416,6 +1600,9 @@
       state.players.forEach((p, idx) => {
         const row = document.createElement('div');
         row.className = 'player-card-row' + (idx === state.currentTurn ? ' active-turn' : '');
+        const online = isPlayerOnline(p);
+        const statusBadge = p.isBot ? ' 🤖' : (state.mode === 'multi' && !online ? ' 🔴' : '');
+
         const tokensHtml = p.bunnies.map(b => {
           const canPick = (idx === state.currentTurn && selectableTurn && !b.fallen);
           const posLabel = b.fallen ? '🕳️' : (b.pos === 0 ? 'Start' : `F.${b.pos}`);
@@ -1424,7 +1611,7 @@
                         style="background:${p.color.hex};color:#fff;">#${b.id + 1} (${posLabel})</span>`;
         }).join('');
         row.innerHTML = `
-          <div style="font-weight:700;font-size:0.9rem;">${p.name}</div>
+          <div style="font-weight:700;font-size:0.9rem;">${p.name}${statusBadge}</div>
           <div class="bunny-tokens">${tokensHtml}</div>
         `;
         statusBox.appendChild(row);
@@ -1437,6 +1624,16 @@
       const logBox = document.getElementById('game-log');
       logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
     }
+
+    // Refresh presence indicators periodically during game
+    setInterval(() => {
+      if (document.getElementById('game-screen').classList.contains('active') && state.mode === 'multi') {
+        renderAll();
+        checkBotTurn();
+      } else if (lobbyState) {
+        renderLobby();
+      }
+    }, 5000);
 
     document.getElementById('draw-pile').onclick = () => {
       if (canActLocally() && state.phase === 'draw') {
@@ -1489,8 +1686,15 @@
     document.getElementById('btn-close-rules').onclick = () => document.getElementById('rules-modal').classList.remove('open');
 
     function backToMenu() {
+      if (roomUnsubscribe) roomUnsubscribe();
+      roomUnsubscribe = null;
+      stopHeartbeat();
+      lobbyState = null;
+      window.history.replaceState(null, "", window.location.pathname);
       document.getElementById('game-screen').classList.remove('active');
       document.getElementById('setup-screen').style.display = 'block';
+      document.getElementById('multi-lobby-view').style.display = 'none';
+      document.getElementById('multi-join-view').style.display = 'block';
       document.getElementById('btn-back-menu').style.display = 'none';
       document.getElementById('winner-modal').classList.remove('open');
     }
@@ -1498,8 +1702,8 @@
     document.getElementById('btn-back-menu').onclick = backToMenu;
     document.getElementById('btn-win-menu').onclick = backToMenu;
     document.getElementById('btn-win-rematch').onclick = async () => {
-      const cfgs = state.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot }));
-      initGame(cfgs, state.mode, state.roomCode, state.myPlayerId);
+      const cfgs = state.players.map(p => ({ id: p.id, name: p.name, isBot: !p.wasHuman }));
+      initGame(cfgs, state.mode, state.roomCode, state.myPlayerId, state.hostId);
       await syncGameStateToCloud();
       launchGameUI();
     };
