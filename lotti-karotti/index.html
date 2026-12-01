@@ -106,7 +106,6 @@
       box-shadow: 0 4px 0 #166534;
     }
 
-    /* Setup & Lobby Screen */
     #setup-screen {
       max-width: 720px;
       width: 92%;
@@ -183,7 +182,6 @@
       border-color: #f97316;
     }
 
-    /* Game Layout */
     #game-screen {
       display: none;
       flex: 1;
@@ -411,7 +409,7 @@
   <canvas id="confetti-canvas"></canvas>
 
   <header>
-    <div class="logo">🥕 Lotti Karotti <span style="font-size:0.8rem;background:#ffedd5;color:#c2410c;padding:3px 8px;border-radius:8px;">2.5D Edition</span></div>
+    <div class="logo">🥕 Lotti Karotti <span style="font-size:0.8rem;background:#ffedd5;color:#c2410c;padding:3px 8px;border-radius:8px;">2.5D Online</span></div>
     <div class="header-actions">
       <button class="btn-secondary" id="btn-sound" title="Sound an/aus">🔊 Ton an</button>
       <button class="btn-secondary" id="btn-rules">📖 Regeln</button>
@@ -423,7 +421,7 @@
   <main id="setup-screen">
     <div class="tabs">
       <button class="tab-btn active" data-tab="local">🎮 Lokal &amp; KI-Bots</button>
-      <button class="tab-btn" data-tab="multi">🌐 Tab-Multiplayer (Raum-Code)</button>
+      <button class="tab-btn" data-tab="multi">🌐 Online-Multiplayer (Raum-Code)</button>
     </div>
 
     <div id="tab-local">
@@ -438,16 +436,17 @@
     </div>
 
     <div id="tab-multi" style="display:none;">
-      <div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:10px 14px;border-radius:12px;font-size:0.88rem;margin-bottom:16px;">
-        🟢 <strong>Browser-Netzwerk bereit:</strong> Öffne diese HTML-Datei in mehreren Browser-Tabs oder -Fenstern, um über denselben Raum-Code gemeinsam zu spielen.
+      <div id="cloud-status-box" style="background:#fef3c7;border:1px solid #fde68a;color:#92400e;padding:10px 14px;border-radius:12px;font-size:0.88rem;margin-bottom:16px;">
+        ⏳ Verbinde mit Online-Server…
       </div>
+
       <div id="multi-join-view">
         <div style="display:flex;flex-direction:column;gap:12px;">
           <label style="font-weight:700;">Dein Spielername:
             <input type="text" id="multi-name" value="Hase1" maxlength="16" style="width:100%;margin-top:4px;" />
           </label>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
-            <button class="btn-primary" id="btn-create-room" style="flex:1;">✨ Neuen Raum erstellen</button>
+            <button class="btn-primary" id="btn-create-room" style="flex:1;">✨ Neuen Online-Raum erstellen</button>
           </div>
           <hr style="border:none;border-top:1px solid #e2e8f0;margin:6px 0;" />
           <label style="font-weight:700;">Oder Raum-Code eingeben:
@@ -462,17 +461,23 @@
       <div id="multi-lobby-view" style="display:none;">
         <div style="display:flex;justify-content:space-between;align-items:center;background:#fff7ed;border:2px dashed #fb923c;padding:12px 16px;border-radius:14px;margin-bottom:14px;">
           <div>
-            <div style="font-size:0.8rem;color:#9a3412;font-weight:700;">RAUM-CODE</div>
+            <div style="font-size:0.8rem;color:#9a3412;font-weight:700;">ONLINE RAUM-CODE</div>
             <div id="lobby-room-code" style="font-size:1.6rem;font-weight:900;letter-spacing:3px;color:#ea580c;">-----</div>
           </div>
-          <button class="btn-secondary" id="btn-copy-code">📋 Code kopieren</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-secondary" id="btn-copy-link">🔗 Einladungslink</button>
+            <button class="btn-secondary" id="btn-copy-code">📋 Code</button>
+          </div>
         </div>
         <div id="lobby-players"></div>
-        <div style="display:flex;justify-content:space-between;margin-top:16px;gap:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px;">
           <button class="btn-secondary" id="btn-leave-room">Verlassen</button>
-          <div style="display:flex;gap:8px;">
+          <div id="host-controls" style="display:flex;gap:8px;">
             <button class="btn-secondary" id="btn-lobby-add-bot">+ KI-Bot</button>
             <button class="btn-green" id="btn-start-multi">🚀 Spiel starten</button>
+          </div>
+          <div id="guest-wait-hint" style="display:none;color:var(--text-muted);font-weight:700;font-size:0.9rem;">
+            ⏳ Warte darauf, dass der Host startet…
           </div>
         </div>
       </div>
@@ -500,30 +505,22 @@
           </radialGradient>
         </defs>
 
-        <!-- Outer Grass Base -->
         <circle cx="300" cy="308" r="286" fill="#14532d" />
         <circle cx="300" cy="300" r="284" fill="url(#hillGrad)" stroke="#dcfce7" stroke-width="4" />
 
-        <!-- Decorative Contour Rings -->
         <circle cx="300" cy="300" r="218" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2" stroke-dasharray="8 8" />
         <circle cx="300" cy="300" r="146" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" />
         <circle cx="300" cy="300" r="82" fill="url(#topHillGrad)" stroke="#16a34a" stroke-width="3" />
 
-        <!-- Path & Holes Layer -->
         <g id="path-layer"></g>
-
-        <!-- Bunnies Layer -->
         <g id="bunnies-layer"></g>
 
-        <!-- Center Rotating Carrot -->
         <g id="carrot-group" class="carrot-top">
           <circle cx="300" cy="305" r="46" fill="rgba(0,0,0,0.22)" />
           <circle cx="300" cy="300" r="44" fill="#f97316" stroke="#fff7ed" stroke-width="4" />
-          <!-- Leaves -->
           <path d="M300 282 C282 248, 266 258, 292 292 Z" fill="#16a34a" />
           <path d="M300 282 C300 240, 316 244, 304 292 Z" fill="#22c55e" />
           <path d="M300 282 C324 252, 336 266, 308 294 Z" fill="#15803d" />
-          <!-- Pointer notch to visualize rotation -->
           <polygon points="300,256 293,270 307,270" fill="#fef08a" />
           <text x="300" y="316" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">ZIEL</text>
         </g>
@@ -597,8 +594,62 @@
     </div>
   </div>
 
-  <script>
-    // --- AUDIO SYNTHESIZER (Web Audio API) ---
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      initializeFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const FIREBASE_CONFIG = {
+      apiKey: "__FIREBASE_API_KEY__",
+      authDomain: "webgames-b65a1.firebaseapp.com",
+      projectId: "webgames-b65a1",
+      storageBucket: "webgames-b65a1.firebasestorage.app",
+      messagingSenderId: "194080285561",
+      appId: "1:194080285561:web:4d76556686a7a6989905a8",
+      measurementId: "G-NHLE00RZRF"
+    };
+
+    let db = null;
+    let auth = null;
+    let firebaseUid = null;
+    let roomUnsubscribe = null;
+
+    const statusBox = document.getElementById('cloud-status-box');
+
+    async function initCloud() {
+      try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        auth = getAuth(app);
+        db = initializeFirestore(app, { experimentalForceLongPolling: true });
+
+        onAuthStateChanged(auth, (user) => {
+          if (user) {
+            firebaseUid = user.uid;
+            statusBox.style.background = "#f0fdf4";
+            statusBox.style.borderColor = "#bbf7d0";
+            statusBox.style.color = "#166534";
+            statusBox.innerHTML = "🟢 <strong>Online-Cloud verbunden:</strong> Erstelle einen Raum und schicke deinen Mitspielern den Einladungslink oder Code!";
+          }
+        });
+        await signInAnonymously(auth);
+      } catch (err) {
+        statusBox.style.background = "#fee2e2";
+        statusBox.style.borderColor = "#fca5a5";
+        statusBox.style.color = "#991b1b";
+        statusBox.innerHTML = `❌ <strong>Verbindungsfehler:</strong> ${err.message} (Prüfe, ob <code>dnosaurier.github.io</code> in Firebase unter Authorized Domains eingetragen ist.)`;
+      }
+    }
+
+    initCloud();
+
+    // --- AUDIO SYNTHESIZER ---
     class SoundFX {
       constructor() {
         this.enabled = true;
@@ -671,7 +722,7 @@
     }
     const sfx = new SoundFX();
 
-    // --- BOARD GEOMETRY (26 spiral steps + step 27 goal) ---
+    // --- BOARD GEOMETRY ---
     const TOTAL_STEPS = 27;
     const PLAYER_COLORS = [
       { name: 'Rot', hex: '#ef4444', dark: '#991b1b' },
@@ -680,7 +731,6 @@
       { name: 'Lila', hex: '#a855f7', dark: '#581c87' }
     ];
 
-    // Hole configuration across 8 carrot rotation states
     const HOLE_CANDIDATES = [3, 6, 9, 12, 15, 18, 21, 24];
     const ROTATION_HOLES = [
       [3, 12, 21],
@@ -712,60 +762,66 @@
     ];
 
     let state = {
-      mode: 'local', // 'local' | 'multi'
+      mode: 'local',
       roomCode: null,
       myPlayerId: null,
       players: [],
       deck: [],
       currentTurn: 0,
       carrotStep: 0,
-      drawnCard: null, // { type: 'move'|'carrot', steps: number, label: string }
-      phase: 'draw', // 'draw' | 'select_bunny' | 'animating' | 'gameover'
+      drawnCard: null,
+      phase: 'draw',
       winnerIndex: null,
       logs: []
     };
 
-    // --- TAB-TO-TAB MULTIPLAYER CHANNEL ---
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel('lotti_karotti_net') : null;
     let lobbyState = null;
 
-    if (channel) {
-      channel.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg) return;
-        if (msg.type === 'LOBBY_QUERY' && lobbyState && lobbyState.isHost && lobbyState.code === msg.code) {
-          channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
-        } else if (msg.type === 'LOBBY_JOIN' && lobbyState && lobbyState.isHost && lobbyState.code === msg.code) {
-          if (lobbyState.players.length < 4 && !lobbyState.players.some(p => p.id === msg.player.id)) {
-            lobbyState.players.push(msg.player);
-            renderLobby();
-            channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
-          }
-        } else if (msg.type === 'LOBBY_SYNC' && lobbyState && lobbyState.code === msg.lobby.code && !lobbyState.isHost) {
-          lobbyState.players = msg.lobby.players;
+    // --- FIRESTORE REALTIME SYNC ---
+    function listenToRoom(code) {
+      if (roomUnsubscribe) roomUnsubscribe();
+      const ref = doc(db, "lotti_rooms", code);
+      roomUnsubscribe = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+
+        if (data.status === 'lobby') {
+          lobbyState = {
+            code: data.code,
+            hostId: data.hostId,
+            isHost: data.hostId === firebaseUid,
+            myId: firebaseUid,
+            players: data.players || []
+          };
           renderLobby();
-        } else if (msg.type === 'GAME_START' && lobbyState && lobbyState.code === msg.code) {
-          state = msg.state;
+        } else if (data.status === 'playing' && data.gameState) {
+          const wasInLobby = !document.getElementById('game-screen').classList.contains('active');
+          state = data.gameState;
           state.mode = 'multi';
-          state.myPlayerId = lobbyState.myId;
-          launchGameUI();
-        } else if (msg.type === 'STATE_UPDATE' && state.mode === 'multi' && state.roomCode === msg.code) {
-          const myId = state.myPlayerId;
-          state = msg.state;
-          state.mode = 'multi';
-          state.myPlayerId = myId;
-          renderAll();
-          if (state.phase === 'gameover' && state.winnerIndex !== null) {
-            showWinnerModal();
+          state.roomCode = code;
+          state.myPlayerId = firebaseUid;
+
+          if (wasInLobby) {
+            launchGameUI();
+          } else {
+            renderAll();
+            if (state.phase === 'gameover' && state.winnerIndex !== null) {
+              showWinnerModal();
+            } else {
+              checkBotTurn();
+            }
           }
         }
-      };
+      });
     }
 
-    function broadcastState() {
-      if (state.mode === 'multi' && channel && state.roomCode) {
-        channel.postMessage({ type: 'STATE_UPDATE', code: state.roomCode, state });
-      }
+    async function syncGameStateToCloud() {
+      if (state.mode !== 'multi' || !db || !state.roomCode) return;
+      const ref = doc(db, "lotti_rooms", state.roomCode);
+      await updateDoc(ref, {
+        status: 'playing',
+        gameState: JSON.parse(JSON.stringify(state))
+      });
     }
 
     // --- SETUP & LOBBY UI ---
@@ -813,15 +869,22 @@
       }
     };
 
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('tab-local').style.display = tab === 'local' ? 'block' : 'none';
+      document.getElementById('tab-multi').style.display = tab === 'multi' ? 'block' : 'none';
+    }
+
     document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const tab = btn.dataset.tab;
-        document.getElementById('tab-local').style.display = tab === 'local' ? 'block' : 'none';
-        document.getElementById('tab-multi').style.display = tab === 'multi' ? 'block' : 'none';
-      };
+      btn.onclick = () => switchTab(btn.dataset.tab);
     });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomParam = urlParams.get('room');
+    if (roomParam) {
+      switchTab('multi');
+      document.getElementById('multi-code-input').value = roomParam.toUpperCase();
+    }
 
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -839,69 +902,80 @@
       const list = document.getElementById('lobby-players');
       list.innerHTML = '';
       lobbyState.players.forEach((p, idx) => {
-        const col = PLAYER_COLORS[idx];
+        const col = PLAYER_COLORS[idx] || PLAYER_COLORS[0];
         const div = document.createElement('div');
         div.className = 'player-slot';
         div.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;">
             <div class="bunny-badge" style="background:${col.hex};">🐇</div>
-            <strong>${p.name}</strong>
+            <strong>${p.name} ${p.id === firebaseUid ? '(Du)' : ''}</strong>
           </div>
           <span style="font-size:0.85rem;color:var(--text-muted);font-weight:700;">
-            ${p.isBot ? '🤖 KI-Bot' : (idx === 0 ? '👑 Host' : '👤 Mitspieler')}
+            ${p.isBot ? '🤖 KI-Bot' : (p.id === lobbyState.hostId ? '👑 Host' : '👤 Mitspieler')}
           </span>
         `;
         list.appendChild(div);
       });
 
-      document.getElementById('btn-lobby-add-bot').style.display = (lobbyState.isHost && lobbyState.players.length < 4) ? 'inline-block' : 'none';
-      document.getElementById('btn-start-multi').style.display = lobbyState.isHost ? 'inline-block' : 'none';
+      document.getElementById('host-controls').style.display = lobbyState.isHost ? 'flex' : 'none';
+      document.getElementById('guest-wait-hint').style.display = lobbyState.isHost ? 'none' : 'block';
+      document.getElementById('btn-lobby-add-bot').disabled = lobbyState.players.length >= 4;
       document.getElementById('btn-start-multi').disabled = lobbyState.players.length < 2;
     }
 
-    document.getElementById('btn-create-room').onclick = () => {
+    document.getElementById('btn-create-room').onclick = async () => {
+      if (!db || !firebaseUid) return alert('Bitte warte kurz, bis die Online-Cloud verbunden ist.');
       const name = document.getElementById('multi-name').value.trim() || 'Host';
-      const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-      lobbyState = {
-        code: generateRoomCode(),
-        isHost: true,
-        myId,
-        players: [{ id: myId, name, isBot: false }]
+      const code = generateRoomCode();
+      const initialLobby = {
+        code,
+        hostId: firebaseUid,
+        status: 'lobby',
+        players: [{ id: firebaseUid, name, isBot: false }],
+        gameState: null
       };
-      renderLobby();
+      await setDoc(doc(db, "lotti_rooms", code), initialLobby);
+      window.history.replaceState(null, "", `?room=${code}`);
+      listenToRoom(code);
     };
 
-    document.getElementById('btn-join-room').onclick = () => {
+    document.getElementById('btn-join-room').onclick = async () => {
+      if (!db || !firebaseUid) return alert('Bitte warte kurz, bis die Online-Cloud verbunden ist.');
       const code = document.getElementById('multi-code-input').value.trim().toUpperCase();
       if (code.length < 4) return alert('Bitte gültigen 5-stelligen Raum-Code eingeben.');
       const name = document.getElementById('multi-name').value.trim() || 'Mitspieler';
-      const myId = 'p_' + Math.random().toString(36).slice(2, 9);
-      lobbyState = {
-        code,
-        isHost: false,
-        myId,
-        players: [{ id: myId, name, isBot: false }]
-      };
-      renderLobby();
-      if (channel) {
-        channel.postMessage({ type: 'LOBBY_JOIN', code, player: { id: myId, name, isBot: false } });
+
+      const ref = doc(db, "lotti_rooms", code);
+      const snap = await getDoc(ref);
+      if (!snap.exists()) return alert('Dieser Raum-Code wurde nicht gefunden.');
+
+      const data = snap.data();
+      if (data.status !== 'lobby') return alert('Dieses Spiel läuft bereits.');
+      if (data.players.length >= 4 && !data.players.some(p => p.id === firebaseUid)) {
+        return alert('Der Raum ist bereits voll (max. 4 Spieler).');
       }
+
+      if (!data.players.some(p => p.id === firebaseUid)) {
+        const updated = [...data.players, { id: firebaseUid, name, isBot: false }];
+        await updateDoc(ref, { players: updated });
+      }
+      window.history.replaceState(null, "", `?room=${code}`);
+      listenToRoom(code);
     };
 
-    document.getElementById('btn-lobby-add-bot').onclick = () => {
-      if (lobbyState && lobbyState.isHost && lobbyState.players.length < 4) {
-        lobbyState.players.push({
-          id: 'bot_' + Math.random().toString(36).slice(2, 7),
-          name: `Bot ${lobbyState.players.length + 1}`,
-          isBot: true
-        });
-        renderLobby();
-        if (channel) channel.postMessage({ type: 'LOBBY_SYNC', lobby: lobbyState });
-      }
+    document.getElementById('btn-lobby-add-bot').onclick = async () => {
+      if (!lobbyState || !lobbyState.isHost || lobbyState.players.length >= 4) return;
+      const updated = [
+        ...lobbyState.players,
+        { id: 'bot_' + Math.random().toString(36).slice(2, 7), name: `Bot ${lobbyState.players.length + 1}`, isBot: true }
+      ];
+      await updateDoc(doc(db, "lotti_rooms", lobbyState.code), { players: updated });
     };
 
     document.getElementById('btn-leave-room').onclick = () => {
+      if (roomUnsubscribe) roomUnsubscribe();
       lobbyState = null;
+      window.history.replaceState(null, "", window.location.pathname);
       document.getElementById('multi-lobby-view').style.display = 'none';
       document.getElementById('multi-join-view').style.display = 'block';
     };
@@ -910,7 +984,16 @@
       if (lobbyState) {
         navigator.clipboard?.writeText(lobbyState.code);
         document.getElementById('btn-copy-code').textContent = '✅ Kopiert!';
-        setTimeout(() => { document.getElementById('btn-copy-code').textContent = '📋 Code kopieren'; }, 1500);
+        setTimeout(() => { document.getElementById('btn-copy-code').textContent = '📋 Code'; }, 1500);
+      }
+    };
+
+    document.getElementById('btn-copy-link').onclick = () => {
+      if (lobbyState) {
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${lobbyState.code}`;
+        navigator.clipboard?.writeText(inviteUrl);
+        document.getElementById('btn-copy-link').textContent = '✅ Link kopiert!';
+        setTimeout(() => { document.getElementById('btn-copy-link').textContent = '🔗 Einladungslink'; }, 1800);
       }
     };
 
@@ -920,7 +1003,7 @@
       for (let i = 0; i < 9; i++) cards.push({ type: 'move', steps: 1, icon: '🐇', label: '1 Feld vor', sub: 'Hüpfe 1 freies Feld' });
       for (let i = 0; i < 6; i++) cards.push({ type: 'move', steps: 2, icon: '🐇🐇', label: '2 Felder vor', sub: 'Hüpfe 2 freie Felder' });
       for (let i = 0; i < 3; i++) cards.push({ type: 'move', steps: 3, icon: '⚡🐇', label: '3 Felder vor', sub: 'Hüpfe 3 freie Felder' });
-      for (let i = 0; i < 6; i++) cards.push({ type: 'carrot', steps: 0, icon: '🥕🔄', label: 'Karotte drehen!', sub: 'Klick auf die Karotte!' });
+      for (let i = 0; i < 6; i++) cards.push({ type: 'carrot', steps: 0, icon: '🥕🔄', label: 'Karotte drehen!', sub: 'Dreht sich automatisch' });
       for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [cards[i], cards[j]] = [cards[j], cards[i]];
@@ -970,12 +1053,10 @@
       launchGameUI();
     };
 
-    document.getElementById('btn-start-multi').onclick = () => {
-      if (!lobbyState || lobbyState.players.length < 2) return;
-      initGame(lobbyState.players, 'multi', lobbyState.code, lobbyState.myId);
-      if (channel) {
-        channel.postMessage({ type: 'GAME_START', code: lobbyState.code, state });
-      }
+    document.getElementById('btn-start-multi').onclick = async () => {
+      if (!lobbyState || !lobbyState.isHost || lobbyState.players.length < 2) return;
+      initGame(lobbyState.players, 'multi', lobbyState.code, firebaseUid);
+      await syncGameStateToCloud();
       launchGameUI();
     };
 
@@ -1008,12 +1089,12 @@
     function canActLocally() {
       if (state.phase === 'gameover' || state.phase === 'animating') return false;
       const activePlayer = state.players[state.currentTurn];
-      if (activePlayer.isBot) return false;
+      if (!activePlayer || activePlayer.isBot) return false;
       if (state.mode === 'multi' && activePlayer.id !== state.myPlayerId) return false;
       return true;
     }
 
-    function drawCard() {
+    async function drawCard() {
       if (state.phase !== 'draw') return;
       if (state.deck.length === 0) {
         state.deck = buildDeck();
@@ -1029,7 +1110,7 @@
       if (card.type === 'carrot') {
         state.phase = 'animating';
         renderAll();
-        broadcastState();
+        await syncGameStateToCloud();
         setTimeout(() => {
           rotateCarrot();
         }, 550);
@@ -1037,11 +1118,11 @@
         const activeBunnies = player.bunnies.filter(b => !b.fallen);
         if (activeBunnies.length === 0) {
           addLog(`${player.name} hat keine Hasen mehr übrig!`);
-          nextTurn();
+          await nextTurn();
         } else {
           state.phase = 'select_bunny';
           renderAll();
-          broadcastState();
+          await syncGameStateToCloud();
           checkBotTurn();
         }
       }
@@ -1052,7 +1133,6 @@
       sfx.play('click');
       const openHoles = getOpenHoles();
 
-      // Check if any bunny falls into a newly opened hole
       let fellNames = [];
       state.players.forEach(p => {
         p.bunnies.forEach(b => {
@@ -1071,7 +1151,6 @@
         addLog('🥕 Klick! Alle Hasen stehen sicher.');
       }
 
-      // Check if all players lost all bunnies
       const anyLeft = state.players.some(p => p.bunnies.some(b => !b.fallen));
       if (!anyLeft) {
         addLog('Alle Hasen sind in Löcher gefallen – Neustart des Stapels!');
@@ -1083,7 +1162,7 @@
       }, 650);
     }
 
-    function moveBunny(bunnyId) {
+    async function moveBunny(bunnyId) {
       if (state.phase !== 'select_bunny' || !state.drawnCard || state.drawnCard.type !== 'move') return;
       const player = state.players[state.currentTurn];
       const bunny = player.bunnies.find(b => b.id === bunnyId);
@@ -1094,9 +1173,9 @@
       bunny.pos = target;
       sfx.play('hop');
       renderAll();
-      broadcastState();
+      await syncGameStateToCloud();
 
-      setTimeout(() => {
+      setTimeout(async () => {
         const openHoles = getOpenHoles();
         if (target === TOTAL_STEPS) {
           state.phase = 'gameover';
@@ -1104,7 +1183,7 @@
           addLog(`🏆 ${player.name} erreicht die Karotte und gewinnt!`);
           sfx.play('win');
           renderAll();
-          broadcastState();
+          await syncGameStateToCloud();
           showWinnerModal();
           return;
         } else if (openHoles.includes(target)) {
@@ -1114,12 +1193,11 @@
         } else {
           addLog(`🐇 ${player.name} hüpft auf Feld ${target}.`);
         }
-        nextTurn();
+        await nextTurn();
       }, 460);
     }
 
-    function nextTurn() {
-      // Find next player who still has at least 1 active bunny
+    async function nextTurn() {
       let attempts = 0;
       do {
         state.currentTurn = (state.currentTurn + 1) % state.players.length;
@@ -1129,7 +1207,7 @@
       state.drawnCard = null;
       state.phase = 'draw';
       renderAll();
-      broadcastState();
+      await syncGameStateToCloud();
       checkBotTurn();
     }
 
@@ -1137,7 +1215,7 @@
       if (state.phase === 'gameover') return;
       const activePlayer = state.players[state.currentTurn];
       if (!activePlayer || !activePlayer.isBot) return;
-      if (state.mode === 'multi' && lobbyState && !lobbyState.isHost) return; // Host runs bots in multiplayer
+      if (state.mode === 'multi' && lobbyState && !lobbyState.isHost) return;
 
       if (state.phase === 'draw') {
         setTimeout(() => {
@@ -1148,7 +1226,6 @@
           if (state.phase !== 'select_bunny' || !state.players[state.currentTurn].isBot) return;
           const active = activePlayer.bunnies.filter(b => !b.fallen);
           const openHoles = getOpenHoles();
-          // Tactical choice: avoid open holes, prioritize reaching goal or advancing furthest safe bunny
           let best = active[0];
           let bestScore = -9999;
           active.forEach(b => {
@@ -1172,7 +1249,6 @@
       const pathLayer = document.getElementById('path-layer');
       pathLayer.innerHTML = '';
 
-      // Draw spiral connector line
       let points = [];
       for (let s = 1; s <= TOTAL_STEPS; s++) {
         const c = getStepCoords(s);
@@ -1187,7 +1263,6 @@
       poly.setAttribute('stroke-linejoin', 'round');
       pathLayer.appendChild(poly);
 
-      // Draw each step 1..26
       for (let s = 1; s < TOTAL_STEPS; s++) {
         const { x, y } = getStepCoords(s);
         const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -1220,7 +1295,6 @@
     function renderAll() {
       const openHoles = getOpenHoles();
 
-      // Update holes on board
       for (let s = 1; s < TOTAL_STEPS; s++) {
         const node = document.getElementById(`step-node-${s}`);
         if (!node) continue;
@@ -1237,11 +1311,9 @@
         }
       }
 
-      // Rotate carrot visual
       const carrot = document.getElementById('carrot-group');
       carrot.style.transform = `rotate(${state.carrotStep * 45}deg)`;
 
-      // Render bunnies on board
       const bunniesLayer = document.getElementById('bunnies-layer');
       bunniesLayer.innerHTML = '';
       const selectableTurn = (state.phase === 'select_bunny' && canActLocally());
@@ -1251,7 +1323,6 @@
           if (b.fallen) return;
           let cx, cy;
           if (b.pos === 0) {
-            // Start meadow arrangement
             cx = 36 + pIdx * 42 + (bIdx % 2) * 14;
             cy = 532 + Math.floor(bIdx / 2) * 24;
           } else {
@@ -1276,7 +1347,6 @@
             g.onclick = () => moveBunny(b.id);
           }
 
-          // Bunny ears
           const earL = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
           earL.setAttribute('cx', '-5'); earL.setAttribute('cy', '-16');
           earL.setAttribute('rx', '3.5'); earL.setAttribute('ry', '9');
@@ -1289,7 +1359,6 @@
           earR.setAttribute('fill', p.color.hex);
           earR.setAttribute('stroke', '#fff'); earR.setAttribute('stroke-width', '1.5');
 
-          // Bunny head
           const head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
           head.setAttribute('r', '12');
           head.setAttribute('fill', p.color.hex);
@@ -1312,7 +1381,6 @@
         });
       });
 
-      // Turn banner & card UI
       const activePlayer = state.players[state.currentTurn];
       const banner = document.getElementById('turn-banner');
       banner.style.background = activePlayer.color.hex;
@@ -1343,7 +1411,6 @@
         hintEl.textContent = '🐇 Klicke auf einen deiner Hasen zum Hüpfen!';
       }
 
-      // Players status list
       const statusBox = document.getElementById('players-status');
       statusBox.innerHTML = '';
       state.players.forEach((p, idx) => {
@@ -1367,7 +1434,6 @@
         el.onclick = () => moveBunny(+el.dataset.bunny);
       });
 
-      // Logs
       const logBox = document.getElementById('game-log');
       logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
     }
@@ -1378,7 +1444,6 @@
       }
     };
 
-    // --- CONFETTI & MODALS ---
     function showWinnerModal() {
       const winner = state.players[state.winnerIndex];
       document.getElementById('winner-title').textContent = `${winner.name} hat gewonnen!`;
@@ -1432,10 +1497,10 @@
 
     document.getElementById('btn-back-menu').onclick = backToMenu;
     document.getElementById('btn-win-menu').onclick = backToMenu;
-    document.getElementById('btn-win-rematch').onclick = () => {
+    document.getElementById('btn-win-rematch').onclick = async () => {
       const cfgs = state.players.map(p => ({ id: p.id, name: p.name, isBot: p.isBot }));
       initGame(cfgs, state.mode, state.roomCode, state.myPlayerId);
-      broadcastState();
+      await syncGameStateToCloud();
       launchGameUI();
     };
 
