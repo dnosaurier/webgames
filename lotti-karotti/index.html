@@ -619,7 +619,8 @@
       setDoc,
       getDoc,
       updateDoc,
-      onSnapshot
+      onSnapshot,
+      deleteField
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const FIREBASE_CONFIG = {
@@ -632,6 +633,8 @@
       measurementId: "G-NHLE00RZRF"
     };
 
+    const OFFLINE_TIMEOUT_MS = 15000;
+
     let db = null;
     let auth = null;
     let firebaseUid = null;
@@ -643,7 +646,6 @@
     const urlParams = new URLSearchParams(window.location.search);
     const initialRoomParam = urlParams.get('room')?.toUpperCase() || null;
 
-    // Persist preferred player name across reloads
     const savedName = localStorage.getItem('lotti_player_name');
     if (savedName) document.getElementById('multi-name').value = savedName;
 
@@ -661,7 +663,6 @@
             statusBox.style.color = "#166534";
             statusBox.innerHTML = "🟢 <strong>Online-Cloud verbunden:</strong> Erstelle einen Raum oder klinke dich per Code wieder ein!";
 
-            // Automatic seamless reconnect if ?room=XXXXX is in URL
             if (initialRoomParam && !roomUnsubscribe) {
               await attemptAutoReconnect(initialRoomParam);
             }
@@ -683,11 +684,12 @@
         if (!snap.exists()) return;
         const data = snap.data();
 
-        const isKnownInLobby = (data.players || []).some(p => p.id === firebaseUid);
-        const isKnownInGame = data.gameState && (data.gameState.players || []).some(p => p.id === firebaseUid);
-
-        if (isKnownInLobby || isKnownInGame) {
-          listenToRoom(code);
+        // Only auto-reconnect directly into an active game (not an abandoned lobby)
+        if (data.status === 'playing' && data.gameState) {
+          const isKnownInGame = (data.gameState.players || []).some(p => p.id === firebaseUid);
+          if (isKnownInGame) {
+            listenToRoom(code);
+          }
         }
       } catch (e) {
         console.warn("Auto-Reconnect übersprungen:", e);
@@ -830,8 +832,8 @@
       if (player.isBot) return true;
       if (player.id === firebaseUid) return true;
       const last = presenceMap[player.id];
-      if (!last) return true; // Grace period right after join
-      return (Date.now() - last) < 16000;
+      if (!last) return false;
+      return (Date.now() - last) < OFFLINE_TIMEOUT_MS;
     }
 
     function startHeartbeat(code) {
@@ -843,11 +845,11 @@
             [`presence.${firebaseUid}`]: Date.now()
           });
         } catch (e) {
-          // Ignore transient network hiccups; next ping recovers automatically
+          // Ignore transient network hiccups
         }
       };
       sendPing();
-      heartbeatTimer = setInterval(sendPing, 5000);
+      heartbeatTimer = setInterval(sendPing, 4500);
     }
 
     function stopHeartbeat() {
@@ -857,16 +859,64 @@
       }
     }
 
+    // Cleanly remove self from lobby if user closes/reloads tab while in lobby
+    window.addEventListener('beforeunload', () => {
+      if (lobbyState && db && firebaseUid) {
+        const remaining = lobbyState.players.filter(p => p.id !== firebaseUid);
+        const nextHost = remaining.find(p => !p.isBot)?.id || lobbyState.hostId;
+        updateDoc(doc(db, "lotti_rooms", lobbyState.code), {
+          players: remaining,
+          hostId: nextHost,
+          [`presence.${firebaseUid}`]: deleteField()
+        }).catch(() => {});
+      }
+    });
+
+    // Enforce lobby rules: remove offline players & migrate host if host left/timed out
+    async function maintainLobbyHealth(data) {
+      if (!data || data.status !== 'lobby' || !db) return;
+      const players = data.players || [];
+      if (players.length === 0) return;
+
+      const activePlayers = players.filter(p => p.isBot || isPlayerOnline(p));
+      const currentHostStillActive = activePlayers.some(p => !p.isBot && p.id === data.hostId);
+      const designatedHost = currentHostStillActive
+        ? data.hostId
+        : (activePlayers.find(p => !p.isBot)?.id || data.hostId);
+
+      const playersChanged = activePlayers.length !== players.length;
+      const hostChanged = designatedHost !== data.hostId;
+
+      // Only the designated active host performs the cleanup write to prevent write races
+      if ((playersChanged || hostChanged) && designatedHost === firebaseUid) {
+        const updates = {
+          players: activePlayers,
+          hostId: designatedHost
+        };
+        players.forEach(p => {
+          if (!p.isBot && !isPlayerOnline(p)) {
+            updates[`presence.${p.id}`] = deleteField();
+          }
+        });
+        try {
+          await updateDoc(doc(db, "lotti_rooms", data.code), updates);
+        } catch (e) {
+          console.warn("Lobby-Bereinigung wird wiederholt:", e);
+        }
+      }
+    }
+
     // --- FIRESTORE REALTIME SYNC ---
     function listenToRoom(code) {
       if (roomUnsubscribe) roomUnsubscribe();
+      presenceMap[firebaseUid] = Date.now();
       startHeartbeat(code);
 
       const ref = doc(db, "lotti_rooms", code);
       roomUnsubscribe = onSnapshot(ref, async (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
-        presenceMap = data.presence || {};
+        presenceMap = { ...data.presence, [firebaseUid]: Date.now() };
 
         if (data.status === 'lobby') {
           lobbyState = {
@@ -877,7 +927,9 @@
             players: data.players || []
           };
           renderLobby();
+          await maintainLobbyHealth(data);
         } else if (data.status === 'playing' && data.gameState) {
+          lobbyState = null;
           const wasInLobby = !document.getElementById('game-screen').classList.contains('active');
           state = data.gameState;
           state.mode = 'multi';
@@ -885,12 +937,24 @@
           state.hostId = data.hostId;
           state.myPlayerId = firebaseUid;
 
-          // If a player returned after bot-takeover, restore human control for their own slot
+          let needsSync = false;
+
+          // Migrate game host if original host went offline during active match
+          const currentHostPlayer = state.players.find(p => p.id === data.hostId);
+          if (currentHostPlayer && !isPlayerOnline(currentHostPlayer)) {
+            const nextOnlineHuman = state.players.find(p => !p.isBot && isPlayerOnline(p));
+            if (nextOnlineHuman && nextOnlineHuman.id === firebaseUid) {
+              state.hostId = firebaseUid;
+              await updateDoc(ref, { hostId: firebaseUid });
+            }
+          }
+
+          // Restore human control immediately when a disconnected player rejoins mid-game
           const mySlot = state.players.find(p => p.id === firebaseUid);
           if (mySlot && mySlot.wasHuman && mySlot.isBot) {
             mySlot.isBot = false;
             addLog(`🔄 ${mySlot.name} ist wieder zurück im Spiel!`);
-            await syncGameStateToCloud();
+            needsSync = true;
           }
 
           // Self-heal stuck 'animating' state if a client disconnected mid-animation (> 4s)
@@ -898,9 +962,11 @@
             state.phase = 'draw';
             state.drawnCard = null;
             state.phaseUpdatedAt = Date.now();
-            if (state.hostId === firebaseUid) {
-              await syncGameStateToCloud();
-            }
+            if (state.hostId === firebaseUid) needsSync = true;
+          }
+
+          if (needsSync) {
+            await syncGameStateToCloud();
           }
 
           if (wasInLobby) {
@@ -1010,14 +1076,12 @@
       list.innerHTML = '';
       lobbyState.players.forEach((p, idx) => {
         const col = PLAYER_COLORS[idx] || PLAYER_COLORS[0];
-        const online = isPlayerOnline(p);
         const div = document.createElement('div');
         div.className = 'player-slot';
         div.innerHTML = `
           <div style="display:flex;align-items:center;gap:10px;">
             <div class="bunny-badge" style="background:${col.hex};">🐇</div>
             <strong>${p.name} ${p.id === firebaseUid ? '(Du)' : ''}</strong>
-            ${!p.isBot && !online ? '<span style="font-size:0.75rem;background:#fee2e2;color:#991b1b;padding:2px 6px;border-radius:6px;">🔴 offline</span>' : ''}
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span style="font-size:0.85rem;color:var(--text-muted);font-weight:700;">
@@ -1032,7 +1096,10 @@
       list.querySelectorAll('.lobby-kick').forEach(btn => {
         btn.onclick = async () => {
           const updated = lobbyState.players.filter(pl => pl.id !== btn.dataset.pid);
-          await updateDoc(doc(db, "lotti_rooms", lobbyState.code), { players: updated });
+          await updateDoc(doc(db, "lotti_rooms", lobbyState.code), {
+            players: updated,
+            [`presence.${btn.dataset.pid}`]: deleteField()
+          });
         };
       });
 
@@ -1073,17 +1140,20 @@
 
       const data = snap.data();
 
-      // Rejoin an already running match if we are part of it (or match by name if UID changed)
+      // Rejoin an already running match on the exact same player slot
       if (data.status === 'playing' && data.gameState) {
         const gs = data.gameState;
         const byUid = gs.players.find(p => p.id === firebaseUid);
-        const byName = !byUid ? gs.players.find(p => !p.isBot && p.name.toLowerCase() === name.toLowerCase()) : null;
+        const byName = !byUid ? gs.players.find(p => p.wasHuman && p.name.toLowerCase() === name.toLowerCase()) : null;
 
         if (byUid || byName) {
-          if (byName) {
-            byName.id = firebaseUid;
-            await updateDoc(ref, { gameState: gs });
-          }
+          const targetSlot = byUid || byName;
+          targetSlot.id = firebaseUid;
+          targetSlot.isBot = false;
+          await updateDoc(ref, {
+            gameState: gs,
+            [`presence.${firebaseUid}`]: Date.now()
+          });
           window.history.replaceState(null, "", `?room=${code}`);
           listenToRoom(code);
           return;
@@ -1091,14 +1161,32 @@
         return alert('Dieses Spiel läuft bereits und dein Name/Account gehört nicht zu dieser Runde.');
       }
 
-      if (data.players.length >= 4 && !data.players.some(p => p.id === firebaseUid)) {
+      // In lobby: filter out stale offline entries before checking capacity
+      const remotePresence = data.presence || {};
+      const activeLobbyPlayers = (data.players || []).filter(p => {
+        if (p.isBot || p.id === firebaseUid) return true;
+        const last = remotePresence[p.id];
+        return last && (Date.now() - last) < OFFLINE_TIMEOUT_MS;
+      });
+
+      if (activeLobbyPlayers.length >= 4 && !activeLobbyPlayers.some(p => p.id === firebaseUid)) {
         return alert('Der Raum ist bereits voll (max. 4 Spieler).');
       }
 
-      if (!data.players.some(p => p.id === firebaseUid)) {
-        const updated = [...data.players, { id: firebaseUid, name, isBot: false }];
-        await updateDoc(ref, { players: updated });
-      }
+      const updatedPlayers = activeLobbyPlayers.some(p => p.id === firebaseUid)
+        ? activeLobbyPlayers
+        : [...activeLobbyPlayers, { id: firebaseUid, name, isBot: false }];
+
+      const validHost = updatedPlayers.some(p => !p.isBot && p.id === data.hostId)
+        ? data.hostId
+        : firebaseUid;
+
+      await updateDoc(ref, {
+        players: updatedPlayers,
+        hostId: validHost,
+        [`presence.${firebaseUid}`]: Date.now()
+      });
+
       window.history.replaceState(null, "", `?room=${code}`);
       listenToRoom(code);
     };
@@ -1112,11 +1200,27 @@
       await updateDoc(doc(db, "lotti_rooms", lobbyState.code), { players: updated });
     };
 
-    document.getElementById('btn-leave-room').onclick = () => {
+    document.getElementById('btn-leave-room').onclick = async () => {
+      const leavingLobby = lobbyState;
       if (roomUnsubscribe) roomUnsubscribe();
       roomUnsubscribe = null;
       stopHeartbeat();
       lobbyState = null;
+
+      if (leavingLobby && db && firebaseUid) {
+        const remaining = leavingLobby.players.filter(p => p.id !== firebaseUid);
+        const nextHost = remaining.find(p => !p.isBot)?.id || leavingLobby.hostId;
+        try {
+          await updateDoc(doc(db, "lotti_rooms", leavingLobby.code), {
+            players: remaining,
+            hostId: nextHost,
+            [`presence.${firebaseUid}`]: deleteField()
+          });
+        } catch (e) {
+          console.warn("Fehler beim Verlassen der Lobby:", e);
+        }
+      }
+
       window.history.replaceState(null, "", window.location.pathname);
       document.getElementById('multi-lobby-view').style.display = 'none';
       document.getElementById('multi-join-view').style.display = 'block';
@@ -1356,7 +1460,6 @@
       checkBotTurn();
     }
 
-    // Recovery buttons if an online player disconnects mid-game
     document.getElementById('btn-skip-turn').onclick = async () => {
       const skipped = state.players[state.currentTurn];
       addLog(`⏭️ Zug von ${skipped.name} wurde übersprungen.`);
@@ -1377,7 +1480,6 @@
       const activePlayer = state.players[state.currentTurn];
       if (!activePlayer || !activePlayer.isBot) return;
 
-      // In multiplayer, host executes bot turns (or fallback to any online player if host is offline)
       if (state.mode === 'multi') {
         const hostPlayer = state.players.find(p => p.id === state.hostId);
         const hostOnline = hostPlayer ? isPlayerOnline(hostPlayer) : false;
@@ -1580,11 +1682,10 @@
           hintEl.textContent = `🤖 ${activePlayer.name} überlegt...`;
           recoveryBar.style.display = 'none';
         } else if (activeOffline) {
-          hintEl.textContent = `⚠️ ${activePlayer.name} scheint offline zu sein.`;
+          hintEl.textContent = `⚠️ ${activePlayer.name} ist gerade offline.`;
           recoveryBar.style.display = 'flex';
         } else {
           hintEl.textContent = `⏳ Warte auf ${activePlayer.name}...`;
-          // Show recovery controls in online mode so a stuck session can always continue
           recoveryBar.style.display = state.mode === 'multi' ? 'flex' : 'none';
         }
       } else if (state.phase === 'draw') {
@@ -1625,15 +1726,24 @@
       logBox.innerHTML = state.logs.map(l => `<div>• ${l}</div>`).join('');
     }
 
-    // Refresh presence indicators periodically during game
-    setInterval(() => {
+    // Periodic health & presence sweep (every 4 seconds)
+    setInterval(async () => {
       if (document.getElementById('game-screen').classList.contains('active') && state.mode === 'multi') {
         renderAll();
         checkBotTurn();
-      } else if (lobbyState) {
-        renderLobby();
+      } else if (lobbyState && db) {
+        try {
+          const snap = await getDoc(doc(db, "lotti_rooms", lobbyState.code));
+          if (snap.exists()) {
+            const data = snap.data();
+            presenceMap = { ...data.presence, [firebaseUid]: Date.now() };
+            await maintainLobbyHealth(data);
+          }
+        } catch (e) {
+          // Ignore transient polling errors
+        }
       }
-    }, 5000);
+    }, 4000);
 
     document.getElementById('draw-pile').onclick = () => {
       if (canActLocally() && state.phase === 'draw') {
