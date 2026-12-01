@@ -3,23 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kroko Doc</title>
+<title>Kroko Doc – Online &amp; Lokal</title>
 <style>
-:root{--bg1:#ffe45c;--bg2:#ffc928;--fg:#3a1a00;--card:#fffdf0;--line:#3a1a0033;--red:#d8182f;--blue:#2b6fd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+:root{--bg1:#ffe45c;--bg2:#ffc928;--fg:#3a1a00;--card:#fffdf0;--line:#3a1a0033;--red:#d8182f;--blue:#2b6fd6;--green:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#1f5a63;--bg2:#0f2f3a;--fg:#fff4d6;--card:#ffffff1c;--line:#ffffff33;color-scheme:dark}}
 :root[data-theme="dark"]{--bg1:#1f5a63;--bg2:#0f2f3a;--fg:#fff4d6;--card:#ffffff1c;--line:#ffffff33;color-scheme:dark}
 html{background:var(--bg2)}
 body{margin:0;min-height:100vh;color:var(--fg);font-family:"Trebuchet MS","Segoe UI",sans-serif;text-align:center;background:radial-gradient(circle at 50% 30%,var(--bg1),var(--bg2)) fixed}
-main{max-width:660px;margin:0 auto;padding:10px 14px 24px}
-h1{margin:4px 0 2px;font-family:Impact,"Arial Black",sans-serif;font-size:3.2rem;line-height:1;color:#ff3b30;letter-spacing:.02em;-webkit-text-stroke:2px #4a0610;paint-order:stroke fill;text-shadow:0 4px 0 #4a0610;transform:rotate(-2deg)}
+main{max-width:660px;margin:0 auto;padding:10px 14px 28px}
+h1{margin:4px 0 8px;font-family:Impact,"Arial Black",sans-serif;font-size:3.2rem;line-height:1;color:#ff3b30;letter-spacing:.02em;-webkit-text-stroke:2px #4a0610;paint-order:stroke fill;text-shadow:0 4px 0 #4a0610;transform:rotate(-2deg)}
 h1 small{display:inline-block;font-size:1.3rem;background:#f1d9a0;color:#5b3510;-webkit-text-stroke:0;text-shadow:none;border:3px solid #5b3510;border-radius:6px;padding:2px 10px;margin-left:8px;vertical-align:middle;transform:rotate(4deg)}
+
+.tabs{display:flex;gap:6px;background:var(--card);border:3px solid var(--line);padding:5px;border-radius:999px;max-width:440px;margin:8px auto 12px}
+.tab-btn{flex:1;background:transparent;color:var(--fg);box-shadow:none;padding:7px 12px;border-radius:999px;font-size:.92rem}
+.tab-btn.active{background:var(--red);color:#fff}
+
+.panel{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:14px;margin:10px 0;text-align:left}
+.cloud-banner{padding:8px 12px;border-radius:12px;font-size:.86rem;font-weight:bold;margin-bottom:12px;background:#fef3c7;color:#92400e;border:2px solid #fde68a;text-align:center}
+.cloud-banner.ok{background:#dcfce7;color:#166534;border-color:#86efac}
+.cloud-banner.err{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+
+input[type="text"]{padding:8px 12px;border-radius:12px;border:3px solid var(--line);font:inherit;font-weight:bold;background:#fff;color:#3a1a00}
+input[type="text"]:focus{outline:none;border-color:var(--red)}
+
+.lobby-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(216,24,47,.08);border:2px dashed var(--red);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.room-code-big{font-family:Impact,"Arial Black",sans-serif;font-size:1.7rem;letter-spacing:3px;color:var(--red)}
+.lobby-slot{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-radius:12px;border:2px solid var(--line);margin-bottom:6px;font-weight:bold}
+
 #status{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px 14px;font-size:1.1rem;min-height:3em;display:flex;align-items:center;justify-content:center;margin:8px 0 0}
 #status b{color:#ff5a4d}
 svg{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 10px #0004)}
 .tooth{cursor:pointer}
+.tooth.locked{cursor:not-allowed}
 .tooth .in{transition:transform .15s ease-out;transform-box:fill-box;transform-origin:50% 100%}
 .tooth .in path{fill:url(#tg);stroke:#a99f88;stroke-width:1.5}
-.tooth:hover:not(.down) .in path{fill:#fff3a8}
+.tooth:hover:not(.down):not(.locked) .in path{fill:#fff3a8}
 .tooth.down{cursor:default}
 .tooth.down .in{transform:scaleY(.3)}
 .tooth.down .in path{fill:#bdb5a3}
@@ -29,101 +47,691 @@ svg.shake{animation:sh .35s}
 @keyframes sh{20%{transform:translate(-7px,5px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
 #snap{display:none;font-family:Impact,"Arial Black",sans-serif;pointer-events:none}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0;align-items:center}
-button{font:inherit;font-weight:bold;border:0;border-radius:999px;padding:10px 22px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #6d0a16}
-button:active{transform:translateY(3px);box-shadow:0 1px 0 #6d0a16}
+button{font:inherit;font-weight:bold;border:0;border-radius:999px;padding:10px 20px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #6d0a16;transition:transform .1s}
+button:hover:not(:disabled){transform:translateY(-1px)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #6d0a16}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.green{background:var(--green);box-shadow:0 4px 0 #14532d}
 button.alt{background:var(--card);color:var(--fg);border:3px solid var(--line);box-shadow:none;padding:6px 14px}
 button.alt.on{background:var(--blue);color:#fff;border-color:var(--blue)}
-.chip{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:5px 12px;font-size:.9rem}
+button.warn{background:#fef3c7;color:#92400e;border:2px solid #f59e0b;box-shadow:none;padding:6px 12px;font-size:.86rem}
+.chip{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:5px 12px;font-size:.9rem;font-weight:bold;transition:transform .15s}
 .chip.cur{border-color:#ff5a4d;transform:scale(1.06)}
 </style>
 </head>
 <body>
 <main>
 <h1>Kroko<small>DOC</small></h1>
-<div id="status"></div>
-<svg id="sv" viewBox="0 0 640 560" role="img" aria-label="Grünes Spielzeugkrokodil von vorn mit offenem Maul und weißen Zähnen im U">
-<defs>
-  <radialGradient id="gr" cx=".45" cy=".25" r=".9"><stop offset="0" stop-color="#bff566"/><stop offset=".55" stop-color="#76cf2e"/><stop offset="1" stop-color="#43a01f"/></radialGradient>
-  <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe143"/><stop offset="1" stop-color="#2f8a1c"/></linearGradient>
-  <linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e21e36"/><stop offset="1" stop-color="#8e0a1d"/></linearGradient>
-  <linearGradient id="rd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e0614"/><stop offset="1" stop-color="#b3182d"/></linearGradient>
-  <radialGradient id="tg" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3dfd3"/></radialGradient>
-</defs>
-<ellipse cx="320" cy="540" rx="290" ry="13" fill="#000" opacity=".25"/>
-<rect x="95" y="290" width="450" height="170" rx="30" fill="url(#rd2)"/>
-<g id="lower">
-  <ellipse cx="320" cy="440" rx="292" ry="100" fill="url(#lg)" stroke="#2d7a14" stroke-width="4"/>
-  <ellipse cx="320" cy="430" rx="266" ry="82" fill="url(#rd)" stroke="#6d0a16" stroke-width="3"/>
-  <ellipse cx="320" cy="420" rx="214" ry="50" fill="#5e0614"/>
-  <ellipse cx="320" cy="418" rx="90" ry="22" fill="#e3566c"/>
-  <ellipse cx="295" cy="412" rx="40" ry="6" fill="#fff" opacity=".25"/>
-  <path d="M90 500 Q320 560 550 500" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="6" stroke-linecap="round"/>
-  <g id="teeth"></g>
-</g>
-<g id="upper">
-  <path d="M70 330 Q58 150 150 112 L490 112 Q582 150 570 330 Z" fill="url(#gr)" stroke="#2d7a14" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="72" cy="300" r="15" fill="#8fe143" stroke="#2d7a14" stroke-width="3"/><circle cx="568" cy="300" r="15" fill="#8fe143" stroke="#2d7a14" stroke-width="3"/>
-  <path d="M150 250 Q150 190 200 185 L440 185 Q490 190 490 250 L505 330 Q505 362 470 364 L170 364 Q135 362 135 330 Z" fill="url(#gr)" stroke="#2d7a14" stroke-width="4" stroke-linejoin="round"/>
-  <ellipse cx="320" cy="212" rx="110" ry="14" fill="#fff" opacity=".28"/>
-  <ellipse cx="265" cy="262" rx="17" ry="10" fill="#17260d" transform="rotate(-15 265 262)"/>
-  <ellipse cx="375" cy="262" rx="17" ry="10" fill="#17260d" transform="rotate(15 375 262)"/>
-  <g stroke="#2d7a14" stroke-width="4"><circle cx="175" cy="112" r="48" fill="url(#gr)"/><circle cx="465" cy="112" r="48" fill="url(#gr)"/></g>
-  <g stroke="#333" stroke-width="2"><circle cx="175" cy="112" r="36" fill="#fff"/><circle cx="465" cy="112" r="36" fill="#fff"/></g>
-  <circle cx="181" cy="120" r="20" fill="#5b6ee1"/><circle cx="459" cy="120" r="20" fill="#5b6ee1"/>
-  <circle cx="182" cy="121" r="10" fill="#0c0c14"/><circle cx="458" cy="121" r="10" fill="#0c0c14"/>
-  <circle cx="175" cy="113" r="5" fill="#fff"/><circle cx="451" cy="113" r="5" fill="#fff"/>
-</g>
-<text id="snap" x="320" y="92" text-anchor="middle" font-size="84" fill="#ffe14a" stroke="#6d0a16" stroke-width="8" paint-order="stroke" transform="rotate(-5 320 92)">SNAP!</text>
-</svg>
-<div class="row" id="scores"></div>
-<div class="row"><span>Spieler:</span><span id="pbtn" class="row" style="margin:0"></span><button id="again">Neue Runde</button></div>
+
+<div class="tabs" id="mode-tabs">
+  <button class="tab-btn active" data-mode="local">🎮 Lokal (1 Gerät)</button>
+  <button class="tab-btn" data-mode="online">🌐 Online (Raum-Code)</button>
+</div>
+
+<!-- ONLINE SETUP / LOBBY -->
+<div id="online-setup" class="panel" style="display:none">
+  <div id="cloud-status" class="cloud-banner">⏳ Verbinde mit Online-Server…</div>
+
+  <div id="online-join-box">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <label style="font-weight:bold">Dein Spielername:
+        <input type="text" id="online-name" value="Doc1" maxlength="16" style="width:100%;margin-top:4px;box-sizing:border-box">
+      </label>
+      <button id="btn-create-room">✨ Neuen Online-Raum erstellen</button>
+      <hr style="border:0;border-top:2px solid var(--line);width:100%;margin:4px 0">
+      <label style="font-weight:bold">Oder Raum-Code eingeben (auch zum Wiedereinstieg):
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <input type="text" id="online-code" placeholder="z. B. K4R8T" maxlength="5" style="flex:1;text-transform:uppercase">
+          <button class="green" id="btn-join-room">Einwählen</button>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div id="online-lobby-box" style="display:none">
+    <div class="lobby-header">
+      <div>
+        <div style="font-size:.75rem;font-weight:bold;opacity:.75">ONLINE RAUM-CODE</div>
+        <div class="room-code-big" id="lobby-code">-----</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="alt" id="btn-copy-link">🔗 Einladungslink</button>
+        <button class="alt" id="btn-copy-code">📋 Code</button>
+      </div>
+    </div>
+    <div id="lobby-players"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px;flex-wrap:wrap">
+      <button class="alt" id="btn-leave-room">Verlassen</button>
+      <button class="green" id="btn-start-online">🚀 Spiel starten</button>
+      <span id="guest-wait" style="display:none;font-weight:bold;font-size:.9rem;opacity:.8">⏳ Warte auf Host…</span>
+    </div>
+  </div>
+</div>
+
+<!-- GAME AREA -->
+<div id="game-area">
+  <div id="status"></div>
+  <div id="recovery-row" class="row" style="display:none;margin:6px 0 0">
+    <button class="warn" id="btn-skip-turn">⏭️ Zug überspringen (Spieler offline/hängt)</button>
+  </div>
+  <svg id="sv" viewBox="0 0 640 560" role="img" aria-label="Grünes Spielzeugkrokodil von vorn mit offenem Maul und weißen Zähnen im U">
+  <defs>
+    <radialGradient id="gr" cx=".45" cy=".25" r=".9"><stop offset="0" stop-color="#bff566"/><stop offset=".55" stop-color="#76cf2e"/><stop offset="1" stop-color="#43a01f"/></radialGradient>
+    <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe143"/><stop offset="1" stop-color="#2f8a1c"/></linearGradient>
+    <linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e21e36"/><stop offset="1" stop-color="#8e0a1d"/></linearGradient>
+    <linearGradient id="rd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e0614"/><stop offset="1" stop-color="#b3182d"/></linearGradient>
+    <radialGradient id="tg" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3dfd3"/></radialGradient>
+  </defs>
+  <ellipse cx="320" cy="540" rx="290" ry="13" fill="#000" opacity=".25"/>
+  <rect x="95" y="290" width="450" height="170" rx="30" fill="url(#rd2)"/>
+  <g id="lower">
+    <ellipse cx="320" cy="440" rx="292" ry="100" fill="url(#lg)" stroke="#2d7a14" stroke-width="4"/>
+    <ellipse cx="320" cy="430" rx="266" ry="82" fill="url(#rd)" stroke="#6d0a16" stroke-width="3"/>
+    <ellipse cx="320" cy="420" rx="214" ry="50" fill="#5e0614"/>
+    <ellipse cx="320" cy="418" rx="90" ry="22" fill="#e3566c"/>
+    <ellipse cx="295" cy="412" rx="40" ry="6" fill="#fff" opacity=".25"/>
+    <path d="M90 500 Q320 560 550 500" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="6" stroke-linecap="round"/>
+    <g id="teeth"></g>
+  </g>
+  <g id="upper">
+    <path d="M70 330 Q58 150 150 112 L490 112 Q582 150 570 330 Z" fill="url(#gr)" stroke="#2d7a14" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="72" cy="300" r="15" fill="#8fe143" stroke="#2d7a14" stroke-width="3"/><circle cx="568" cy="300" r="15" fill="#8fe143" stroke="#2d7a14" stroke-width="3"/>
+    <path d="M150 250 Q150 190 200 185 L440 185 Q490 190 490 250 L505 330 Q505 362 470 364 L170 364 Q135 362 135 330 Z" fill="url(#gr)" stroke="#2d7a14" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="320" cy="212" rx="110" ry="14" fill="#fff" opacity=".28"/>
+    <ellipse cx="265" cy="262" rx="17" ry="10" fill="#17260d" transform="rotate(-15 265 262)"/>
+    <ellipse cx="375" cy="262" rx="17" ry="10" fill="#17260d" transform="rotate(15 375 262)"/>
+    <g stroke="#2d7a14" stroke-width="4"><circle cx="175" cy="112" r="48" fill="url(#gr)"/><circle cx="465" cy="112" r="48" fill="url(#gr)"/></g>
+    <g stroke="#333" stroke-width="2"><circle cx="175" cy="112" r="36" fill="#fff"/><circle cx="465" cy="112" r="36" fill="#fff"/></g>
+    <circle cx="181" cy="120" r="20" fill="#5b6ee1"/><circle cx="459" cy="120" r="20" fill="#5b6ee1"/>
+    <circle cx="182" cy="121" r="10" fill="#0c0c14"/><circle cx="458" cy="121" r="10" fill="#0c0c14"/>
+    <circle cx="175" cy="113" r="5" fill="#fff"/><circle cx="451" cy="113" r="5" fill="#fff"/>
+  </g>
+  <text id="snap" x="320" y="92" text-anchor="middle" font-size="84" fill="#ffe14a" stroke="#6d0a16" stroke-width="8" paint-order="stroke" transform="rotate(-5 320 92)">SNAP!</text>
+  </svg>
+  <div class="row" id="scores"></div>
+  <div class="row" id="local-controls"><span>Spieler:</span><span id="pbtn" class="row" style="margin:0"></span><button id="again">Neue Runde</button></div>
+  <div class="row" id="online-controls" style="display:none">
+    <button id="again-online">Neue Runde</button>
+    <button class="alt" id="btn-exit-online">Raum verlassen</button>
+  </div>
+</div>
 </main>
-<script>
-const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
-let n=2,cur=0,bad=0,over=false,losses=[0,0,0,0],teeth=[],ac;
-function snd(f,d,noise){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const g=ac.createGain();g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);g.connect(ac.destination);let s;if(noise){const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;s=ac.createBufferSource();s.buffer=b}else{s=ac.createOscillator();s.frequency.value=f;s.type="triangle"}s.connect(g);s.start();s.stop(ac.currentTime+d)}catch(e){}}
-// 12 Zähne gleichmäßig verteilt entlang eines U (Ellipse, nach Bogenlänge)
-(function(){
-  const cx=320,cy=430,rx=234,ry=66,P=[];let L=0,pr=null;
-  for(let k=0;k<=2000;k++){const t=(6+168*k/2000)*Math.PI/180,x=cx+rx*Math.cos(t),y=cy+ry*Math.sin(t);if(pr)L+=Math.hypot(x-pr.x,y-pr.y);pr={x,y};P.push({x,y,L})}
-  for(let i=0;i<12;i++){
-    const tg=L*i/11,p=P.find(q=>q.L>=tg)||P[P.length-1];
-    let nx=-(p.x-cx)/(rx*rx),ny=-(p.y-cy)/(ry*ry);const m=Math.hypot(nx,ny);nx/=m;ny/=m;
-    const rot=Math.atan2(nx,-ny)*180/Math.PI*.75,sc=1+.15*Math.sin(Math.PI*i/11);
-    const g=document.createElementNS(NS,"g");g.setAttribute("class","tooth");
-    g.setAttribute("transform",`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})`);
-    g.innerHTML=`<g class="in"><path d="M-15 0 V-24 Q-15 -38 0 -38 Q15 -38 15 -24 V0Z"/></g><circle cy="-16" r="24" fill="transparent"/>`;
-    g.addEventListener("click",()=>press(i));$("teeth").appendChild(g);teeth.push(g);
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  initializeFirestore,
+  doc,
+  setDoc,
+  getDoc,
+  updateDoc,
+  onSnapshot,
+  deleteField
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const FIREBASE_CONFIG = {
+  apiKey: "__FIREBASE_API_KEY__",
+  authDomain: "webgames-b65a1.firebaseapp.com",
+  projectId: "webgames-b65a1",
+  storageBucket: "webgames-b65a1.firebasestorage.app",
+  messagingSenderId: "194080285561",
+  appId: "1:194080285561:web:4d76556686a7a6989905a8",
+  measurementId: "G-NHLE00RZRF"
+};
+
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const OFFLINE_TIMEOUT_MS = 15000;
+
+let mode = "local"; // "local" | "online"
+let n = 2, cur = 0, bad = 0, over = false, losses = [0, 0, 0, 0], downSet = [], teeth = [], ac;
+let lastSnappedPlayer = null;
+
+// Online state
+let db = null, auth = null, firebaseUid = null;
+let roomCode = null, roomUnsub = null, heartbeatTimer = null;
+let lobbyData = null, onlinePlayers = [], roomHostId = null, presenceMap = {};
+
+const urlParams = new URLSearchParams(window.location.search);
+const initialRoom = urlParams.get("room")?.toUpperCase() || null;
+const savedName = localStorage.getItem("kroko_player_name");
+if (savedName) $("online-name").value = savedName;
+
+function snd(f, d, noise) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const g = ac.createGain();
+    g.gain.setValueAtTime(.25, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
+    g.connect(ac.destination);
+    let s;
+    if (noise) {
+      const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), a = b.getChannelData(0);
+      for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+      s = ac.createBufferSource(); s.buffer = b;
+    } else {
+      s = ac.createOscillator(); s.frequency.value = f; s.type = "triangle";
+    }
+    s.connect(g); s.start(); s.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+
+// 12 Zähne gleichmäßig verteilt entlang eines U
+(function buildTeeth() {
+  const cx = 320, cy = 430, rx = 234, ry = 66, P = [];
+  let L = 0, pr = null;
+  for (let k = 0; k <= 2000; k++) {
+    const t = (6 + 168 * k / 2000) * Math.PI / 180, x = cx + rx * Math.cos(t), y = cy + ry * Math.sin(t);
+    if (pr) L += Math.hypot(x - pr.x, y - pr.y);
+    pr = { x, y }; P.push({ x, y, L });
+  }
+  for (let i = 0; i < 12; i++) {
+    const tg = L * i / 11, p = P.find(q => q.L >= tg) || P[P.length - 1];
+    let nx = -(p.x - cx) / (rx * rx), ny = -(p.y - cy) / (ry * ry);
+    const m = Math.hypot(nx, ny); nx /= m; ny /= m;
+    const rot = Math.atan2(nx, -ny) * 180 / Math.PI * .75, sc = 1 + .15 * Math.sin(Math.PI * i / 11);
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "tooth");
+    g.setAttribute("transform", `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${sc.toFixed(2)})`);
+    g.innerHTML = `<g class="in"><path d="M-15 0 V-24 Q-15 -38 0 -38 Q15 -38 15 -24 V0Z"/></g><circle cy="-16" r="24" fill="transparent"/>`;
+    g.addEventListener("click", () => press(i));
+    $("teeth").appendChild(g);
+    teeth.push(g);
   }
 })();
-function render(){
-  $("scores").innerHTML="";
-  for(let i=0;i<n;i++){const c=document.createElement("span");c.className="chip"+(i===cur&&!over?" cur":"");c.textContent="Spieler "+(i+1)+" · "+losses[i]+" Bisse";$("scores").appendChild(c)}
-  if(!over)$("status").innerHTML="<span><b>Spieler "+(cur+1)+"</b>, du bist dran. Drück einen Zahn!</span>";
-}
-function press(i){
-  if(over||teeth[i].classList.contains("down"))return;
-  if(i===bad){
-    over=true;$("upper").classList.add("snap");$("snap").style.display="block";
-    setTimeout(()=>{snd(0,.25,true);snd(90,.3);$("sv").classList.add("shake")},90);
-    losses[cur]++;
-    $("status").innerHTML="<span>Aua! <b>Spieler "+(cur+1)+"</b> wurde von Kroko geschnappt!</span>";
-    render();return;
+
+// --- FIREBASE INIT ---
+async function initCloud() {
+  try {
+    const app = initializeApp(FIREBASE_CONFIG);
+    auth = getAuth(app);
+    db = initializeFirestore(app, { experimentalForceLongPolling: true });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        firebaseUid = user.uid;
+        $("cloud-status").className = "cloud-banner ok";
+        $("cloud-status").textContent = "🟢 Online-Cloud verbunden: Erstelle einen Raum oder klinke dich per Code ein!";
+        if (initialRoom && !roomUnsub) {
+          await attemptAutoReconnect(initialRoom);
+        }
+      }
+    });
+    await signInAnonymously(auth);
+  } catch (err) {
+    $("cloud-status").className = "cloud-banner err";
+    $("cloud-status").textContent = "❌ Verbindungsfehler: " + err.message;
   }
-  snd(380+Math.random()*120,.09);
-  teeth[i].classList.add("down");
-  cur=(cur+1)%n;render();
 }
-function reset(){
-  over=false;cur=0;bad=Math.floor(Math.random()*12);
-  teeth.forEach(t=>t.classList.remove("down"));
-  $("upper").classList.remove("snap");$("snap").style.display="none";$("sv").classList.remove("shake");render();
+initCloud();
+
+async function attemptAutoReconnect(code) {
+  try {
+    const snap = await getDoc(doc(db, "kroko_rooms", code));
+    if (!snap.exists()) return;
+    const data = snap.data();
+    // Auto-reconnect directly into an active game if our UID is part of it
+    if (data.status === "playing" && data.gameState) {
+      const known = (data.gameState.players || []).some(p => p.id === firebaseUid);
+      if (known) listenToRoom(code);
+    }
+  } catch (e) {}
 }
-function pbtns(){
-  $("pbtn").innerHTML="";
-  [2,3,4].forEach(k=>{const b=document.createElement("button");b.className="alt"+(k===n?" on":"");b.textContent=k;b.onclick=()=>{n=k;pbtns();reset()};$("pbtn").appendChild(b)});
+
+function isPlayerOnline(p) {
+  if (p.id === firebaseUid) return true;
+  const last = presenceMap[p.id];
+  return last && (Date.now() - last) < OFFLINE_TIMEOUT_MS;
 }
-$("again").onclick=reset;pbtns();reset();
+
+function startHeartbeat(code) {
+  stopHeartbeat();
+  const ping = async () => {
+    if (!db || !firebaseUid || !code) return;
+    try {
+      await updateDoc(doc(db, "kroko_rooms", code), {
+        [`presence.${firebaseUid}`]: Date.now()
+      });
+    } catch (e) {}
+  };
+  ping();
+  heartbeatTimer = setInterval(ping, 4500);
+}
+
+function stopHeartbeat() {
+  if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+}
+
+window.addEventListener("beforeunload", () => {
+  if (lobbyData && db && firebaseUid) {
+    const remaining = (lobbyData.players || []).filter(p => p.id !== firebaseUid);
+    const nextHost = remaining[0]?.id || lobbyData.hostId;
+    updateDoc(doc(db, "kroko_rooms", lobbyData.code), {
+      players: remaining,
+      hostId: nextHost,
+      [`presence.${firebaseUid}`]: deleteField()
+    }).catch(() => {});
+  }
+});
+
+async function maintainLobbyHealth(data) {
+  if (!data || data.status !== "lobby" || !db) return;
+  const players = data.players || [];
+  if (players.length === 0) return;
+
+  const active = players.filter(p => isPlayerOnline(p));
+  const hostAlive = active.some(p => p.id === data.hostId);
+  const nextHost = hostAlive ? data.hostId : (active[0]?.id || data.hostId);
+
+  if ((active.length !== players.length || nextHost !== data.hostId) && nextHost === firebaseUid) {
+    const updates = { players: active, hostId: nextHost };
+    players.forEach(p => {
+      if (!isPlayerOnline(p)) updates[`presence.${p.id}`] = deleteField();
+    });
+    try {
+      await updateDoc(doc(db, "kroko_rooms", data.code), updates);
+    } catch (e) {}
+  }
+}
+
+function listenToRoom(code) {
+  if (roomUnsub) roomUnsub();
+  roomCode = code;
+  presenceMap[firebaseUid] = Date.now();
+  startHeartbeat(code);
+
+  roomUnsub = onSnapshot(doc(db, "kroko_rooms", code), async (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    presenceMap = { ...data.presence, [firebaseUid]: Date.now() };
+    roomHostId = data.hostId;
+
+    if (data.status === "lobby") {
+      lobbyData = data;
+      $("online-join-box").style.display = "none";
+      $("online-lobby-box").style.display = "block";
+      $("game-area").style.display = "none";
+      renderLobby(data);
+      await maintainLobbyHealth(data);
+    } else if (data.status === "playing" && data.gameState) {
+      lobbyData = null;
+      const gs = data.gameState;
+      const prevDownCount = downSet.length;
+      const wasOver = over;
+
+      onlinePlayers = gs.players || [];
+      n = onlinePlayers.length;
+      cur = gs.cur ?? 0;
+      bad = gs.bad ?? 0;
+      over = !!gs.over;
+      losses = gs.losses || onlinePlayers.map(() => 0);
+      downSet = gs.downSet || [];
+      lastSnappedPlayer = gs.lastSnappedPlayer ?? null;
+
+      $("online-setup").style.display = "none";
+      $("game-area").style.display = "block";
+      $("local-controls").style.display = "none";
+      $("online-controls").style.display = "flex";
+
+      // Sound & Animation bei neuem Zug
+      if (!wasOver && over) {
+        triggerSnapVisuals();
+      } else if (downSet.length > prevDownCount && !over) {
+        snd(380 + Math.random() * 120, .09);
+      } else if (wasOver && !over) {
+        $("upper").classList.remove("snap");
+        $("snap").style.display = "none";
+        $("sv").classList.remove("shake");
+      }
+
+      render();
+    }
+  });
+}
+
+function renderLobby(data) {
+  $("lobby-code").textContent = data.code;
+  const box = $("lobby-players");
+  box.innerHTML = "";
+  (data.players || []).forEach(p => {
+    const row = document.createElement("div");
+    row.className = "lobby-slot";
+    const isMe = p.id === firebaseUid;
+    const isHost = p.id === data.hostId;
+    row.innerHTML = `
+      <span>🐊 ${p.name} ${isMe ? "(Du)" : ""}</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:.85rem;opacity:.8">${isHost ? "👑 Host" : "👤 Mitspieler"}</span>
+        ${(data.hostId === firebaseUid && !isMe) ? `<button class="alt kick-btn" data-id="${p.id}" style="padding:2px 8px;font-size:.8rem">✕</button>` : ""}
+      </span>
+    `;
+    box.appendChild(row);
+  });
+
+  box.querySelectorAll(".kick-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const updated = (data.players || []).filter(pl => pl.id !== btn.dataset.id);
+      await updateDoc(doc(db, "kroko_rooms", data.code), {
+        players: updated,
+        [`presence.${btn.dataset.id}`]: deleteField()
+      });
+    };
+  });
+
+  const amHost = data.hostId === firebaseUid;
+  $("btn-start-online").style.display = amHost ? "inline-block" : "none";
+  $("btn-start-online").disabled = (data.players || []).length < 2;
+  $("guest-wait").style.display = amHost ? "none" : "inline";
+}
+
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = "";
+  for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+$("btn-create-room").onclick = async () => {
+  if (!db || !firebaseUid) return alert("Bitte warte kurz auf die Server-Verbindung.");
+  const name = $("online-name").value.trim() || "Host";
+  localStorage.setItem("kroko_player_name", name);
+  const code = generateRoomCode();
+  await setDoc(doc(db, "kroko_rooms", code), {
+    code,
+    hostId: firebaseUid,
+    status: "lobby",
+    presence: { [firebaseUid]: Date.now() },
+    players: [{ id: firebaseUid, name }],
+    gameState: null
+  });
+  window.history.replaceState(null, "", `?room=${code}`);
+  listenToRoom(code);
+};
+
+$("btn-join-room").onclick = async () => {
+  if (!db || !firebaseUid) return alert("Bitte warte kurz auf die Server-Verbindung.");
+  const code = $("online-code").value.trim().toUpperCase();
+  if (code.length < 4) return alert("Bitte gültigen 5-stelligen Raum-Code eingeben.");
+  const name = $("online-name").value.trim() || "Spieler";
+  localStorage.setItem("kroko_player_name", name);
+
+  const ref = doc(db, "kroko_rooms", code);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return alert("Raum-Code nicht gefunden.");
+  const data = snap.data();
+
+  // Wiedereinstieg in laufendes Spiel
+  if (data.status === "playing" && data.gameState) {
+    const gs = data.gameState;
+    const slot = (gs.players || []).find(p => p.id === firebaseUid)
+      || (gs.players || []).find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (slot) {
+      slot.id = firebaseUid;
+      await updateDoc(ref, {
+        gameState: gs,
+        [`presence.${firebaseUid}`]: Date.now()
+      });
+      window.history.replaceState(null, "", `?room=${code}`);
+      listenToRoom(code);
+      return;
+    }
+    return alert("Dieses Spiel läuft bereits.");
+  }
+
+  const remotePres = data.presence || {};
+  const active = (data.players || []).filter(p => p.id === firebaseUid || (remotePres[p.id] && (Date.now() - remotePres[p.id]) < OFFLINE_TIMEOUT_MS));
+  if (active.length >= 4 && !active.some(p => p.id === firebaseUid)) return alert("Raum ist voll (max. 4 Spieler).");
+
+  const updated = active.some(p => p.id === firebaseUid) ? active : [...active, { id: firebaseUid, name }];
+  const validHost = updated.some(p => p.id === data.hostId) ? data.hostId : firebaseUid;
+
+  await updateDoc(ref, {
+    players: updated,
+    hostId: validHost,
+    [`presence.${firebaseUid}`]: Date.now()
+  });
+  window.history.replaceState(null, "", `?room=${code}`);
+  listenToRoom(code);
+};
+
+$("btn-start-online").onclick = async () => {
+  if (!lobbyData || lobbyData.hostId !== firebaseUid || (lobbyData.players || []).length < 2) return;
+  const players = lobbyData.players;
+  const initialGS = {
+    players,
+    cur: 0,
+    bad: Math.floor(Math.random() * 12),
+    over: false,
+    losses: players.map(() => 0),
+    downSet: [],
+    lastSnappedPlayer: null
+  };
+  await updateDoc(doc(db, "kroko_rooms", lobbyData.code), {
+    status: "playing",
+    gameState: initialGS
+  });
+};
+
+async function leaveOnlineRoom() {
+  const leavingLobby = lobbyData;
+  const leavingCode = roomCode;
+  if (roomUnsub) roomUnsub();
+  roomUnsub = null;
+  stopHeartbeat();
+  lobbyData = null;
+  roomCode = null;
+
+  if (leavingLobby && db && firebaseUid) {
+    const remaining = (leavingLobby.players || []).filter(p => p.id !== firebaseUid);
+    const nextHost = remaining[0]?.id || leavingLobby.hostId;
+    await updateDoc(doc(db, "kroko_rooms", leavingCode), {
+      players: remaining,
+      hostId: nextHost,
+      [`presence.${firebaseUid}`]: deleteField()
+    }).catch(() => {});
+  }
+  window.history.replaceState(null, "", window.location.pathname);
+  $("online-lobby-box").style.display = "none";
+  $("online-join-box").style.display = "block";
+  $("game-area").style.display = "none";
+  $("online-setup").style.display = "block";
+}
+
+$("btn-leave-room").onclick = leaveOnlineRoom;
+$("btn-exit-online").onclick = leaveOnlineRoom;
+
+$("btn-copy-code").onclick = () => {
+  if (!roomCode) return;
+  navigator.clipboard?.writeText(roomCode);
+  $("btn-copy-code").textContent = "✅ Kopiert!";
+  setTimeout(() => { $("btn-copy-code").textContent = "📋 Code"; }, 1500);
+};
+
+$("btn-copy-link").onclick = () => {
+  if (!roomCode) return;
+  const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+  navigator.clipboard?.writeText(url);
+  $("btn-copy-link").textContent = "✅ Link kopiert!";
+  setTimeout(() => { $("btn-copy-link").textContent = "🔗 Einladungslink"; }, 1800);
+};
+
+// --- MODE TABS ---
+function switchMode(newMode) {
+  mode = newMode;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  if (mode === "local") {
+    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+    stopHeartbeat();
+    $("online-setup").style.display = "none";
+    $("game-area").style.display = "block";
+    $("local-controls").style.display = "flex";
+    $("online-controls").style.display = "none";
+    $("recovery-row").style.display = "none";
+    n = 2; losses = [0, 0, 0, 0];
+    pbtns(); reset();
+  } else {
+    $("game-area").style.display = "none";
+    $("online-setup").style.display = "block";
+  }
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => switchMode(btn.dataset.mode);
+});
+
+if (initialRoom) {
+  switchMode("online");
+  $("online-code").value = initialRoom;
+}
+
+// --- GAMEPLAY & RENDERING ---
+function canAct() {
+  if (over) return false;
+  if (mode === "local") return true;
+  const active = onlinePlayers[cur];
+  return active && active.id === firebaseUid;
+}
+
+function triggerSnapVisuals() {
+  $("upper").classList.add("snap");
+  $("snap").style.display = "block";
+  setTimeout(() => {
+    snd(0, .25, true);
+    snd(90, .3);
+    $("sv").classList.add("shake");
+  }, 90);
+}
+
+function render() {
+  // Update teeth DOM from downSet
+  teeth.forEach((t, idx) => {
+    t.classList.toggle("down", downSet.includes(idx));
+    t.classList.toggle("locked", !canAct());
+  });
+
+  $("scores").innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const c = document.createElement("span");
+    c.className = "chip" + (i === cur && !over ? " cur" : "");
+    const pName = mode === "online" ? (onlinePlayers[i]?.name || `Spieler ${i + 1}`) : `Spieler ${i + 1}`;
+    const offlineDot = (mode === "online" && onlinePlayers[i] && !isPlayerOnline(onlinePlayers[i])) ? " 🔴" : "";
+    c.textContent = `${pName}${offlineDot} · ${losses[i] || 0} Bisse`;
+    $("scores").appendChild(c);
+  }
+
+  const activeName = mode === "online" ? (onlinePlayers[cur]?.name || `Spieler ${cur + 1}`) : `Spieler ${cur + 1}`;
+  if (over) {
+    const victimName = lastSnappedPlayer !== null
+      ? (mode === "online" ? (onlinePlayers[lastSnappedPlayer]?.name || `Spieler ${lastSnappedPlayer + 1}`) : `Spieler ${lastSnappedPlayer + 1}`)
+      : activeName;
+    $("status").innerHTML = `<span>Aua! <b>${victimName}</b> wurde von Kroko geschnappt!</span>`;
+    $("recovery-row").style.display = "none";
+  } else if (canAct()) {
+    $("status").innerHTML = `<span><b>${activeName}</b>, du bist dran. Drück einen Zahn!</span>`;
+    $("recovery-row").style.display = "none";
+  } else {
+    const offline = mode === "online" && onlinePlayers[cur] && !isPlayerOnline(onlinePlayers[cur]);
+    $("status").innerHTML = offline
+      ? `<span>⚠️ <b>${activeName}</b> ist gerade offline…</span>`
+      : `<span>⏳ <b>${activeName}</b> ist am Zug…</span>`;
+    $("recovery-row").style.display = (mode === "online") ? "flex" : "none";
+  }
+}
+
+async function syncOnlineGameState() {
+  if (mode !== "online" || !db || !roomCode) return;
+  try {
+    await updateDoc(doc(db, "kroko_rooms", roomCode), {
+      status: "playing",
+      gameState: {
+        players: onlinePlayers,
+        cur,
+        bad,
+        over,
+        losses,
+        downSet,
+        lastSnappedPlayer
+      }
+    });
+  } catch (e) {
+    console.warn("Sync-Fehler:", e);
+  }
+}
+
+async function press(i) {
+  if (!canAct() || downSet.includes(i)) return;
+  if (i === bad) {
+    over = true;
+    lastSnappedPlayer = cur;
+    losses[cur] = (losses[cur] || 0) + 1;
+    triggerSnapVisuals();
+    render();
+    await syncOnlineGameState();
+    return;
+  }
+  snd(380 + Math.random() * 120, .09);
+  downSet.push(i);
+  cur = (cur + 1) % n;
+  render();
+  await syncOnlineGameState();
+}
+
+$("btn-skip-turn").onclick = async () => {
+  if (mode !== "online" || over) return;
+  cur = (cur + 1) % n;
+  render();
+  await syncOnlineGameState();
+};
+
+function reset() {
+  over = false;
+  cur = 0;
+  bad = Math.floor(Math.random() * 12);
+  downSet = [];
+  lastSnappedPlayer = null;
+  $("upper").classList.remove("snap");
+  $("snap").style.display = "none";
+  $("sv").classList.remove("shake");
+  render();
+}
+
+$("again").onclick = reset;
+$("again-online").onclick = async () => {
+  reset();
+  await syncOnlineGameState();
+};
+
+function pbtns() {
+  $("pbtn").innerHTML = "";
+  [2, 3, 4].forEach(k => {
+    const b = document.createElement("button");
+    b.className = "alt" + (k === n ? " on" : "");
+    b.textContent = k;
+    b.onclick = () => { n = k; pbtns(); reset(); };
+    $("pbtn").appendChild(b);
+  });
+}
+
+setInterval(async () => {
+  if (mode === "online") {
+    if (lobbyData && db) {
+      try {
+        const snap = await getDoc(doc(db, "kroko_rooms", lobbyData.code));
+        if (snap.exists()) {
+          const data = snap.data();
+          presenceMap = { ...data.presence, [firebaseUid]: Date.now() };
+          await maintainLobbyHealth(data);
+        }
+      } catch (e) {}
+    } else if ($("game-area").style.display === "block") {
+      render();
+    }
+  }
+}, 4000);
+
+pbtns();
+reset();
 </script>
 </body>
 </html>
